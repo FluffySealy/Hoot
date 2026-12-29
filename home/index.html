@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#38291d"><title>Hoot’s Home</title><meta name="description" content="A cosy attic, a little owl, a world of adventures."><link rel="stylesheet" href="./style.css"></head>
+<body><main id="home" aria-label="Hoot's home" class="home">
+ <div id="scene" class="scene">
+  <img class="room" src="./assets/attic.webp" alt="Warm pixel art attic overlooking rainy Bristol">
+  <div class="night-shade" aria-hidden="true"></div><div class="lamp-glow" aria-hidden="true"></div>
+  <div class="room-title" id="welcome"><span>HOOT'S HOME</span><strong>A little place to belong.</strong><small>Private prototype · save on this device</small></div>
+  <div id="shelf-plushie" class="shelf-plushie" aria-hidden="true"></div>
+  <div id="companion" class="companion" aria-hidden="true"></div>
+  <button id="owl" class="owl" type="button" aria-label="Hoot: tap to see mood, or stroke to pet">
+   <span class="owl-shadow"></span><span class="owl-body"><img id="owl-img" src="./assets/hoot.webp" alt="Hoot, a little bespectacled owl"><svg id="hat" viewBox="0 0 150 90" aria-hidden="true"><path d="M8 70 Q45 48 66 8 Q82 1 91 30 L100 54 Q126 62 141 75 Q100 91 12 84Z" fill="var(--hat-color,#769665)" stroke="#4a3429" stroke-width="4"/><path d="M40 60 Q80 69 106 56 L111 67 Q80 80 34 71Z" fill="#392b24"/><path d="M82 62 L92 63 L91 73 L80 73Z" fill="#e8bf66"/><path d="M74 12 L88 31 L105 35" fill="none" stroke="#e7cd7f" stroke-width="4" stroke-linecap="round"/></svg></span>
+   <span id="sleepz" class="sleepz" aria-hidden="true">z z z</span>
+  </button>
+  <button id="postcard" class="postcard" hidden aria-label="Open adventure progress"><span>✉</span><small>A POSTCARD FROM</small><strong>Garden Gate</strong><span id="postcard-time"></span><i>Tap to read</i></button>
+  <div id="speech" class="speech" hidden role="status"></div><div id="effects" class="effects" aria-hidden="true"></div>
+  <nav id="controls" class="controls" aria-label="Home controls">
+    <button id="bag-btn"><span>▣</span>Bag</button><button id="menu-btn"><span>☰</span>Menu</button>
+  </nav>
+ </div>
+ <div id="scrim" class="scrim" hidden></div>
+ <section id="sheet" class="sheet" aria-label="Hoot's panels" hidden>
+  <div class="sheet-handle" aria-hidden="true"></div><header class="sheet-head"><div><p class="eyebrow" id="sheet-kicker">THE LITTLE ATTIC</p><h1 id="sheet-title">Bag</h1></div><button id="close-sheet" class="close" aria-label="Close panel">×</button></header>
+  <div id="tabs" class="tabs" hidden></div>
+  <div id="panel" class="panel"></div>
+ </section>
+ <div id="drag-ghost" class="drag-ghost" hidden></div>
+ <div id="toast" class="toast" hidden role="status"></div>
+ <input type="file" id="restore-file" accept="application/json,.json" hidden>
+</main><script type="module" src="./app.mjs"></script></body></html>
