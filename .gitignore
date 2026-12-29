@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.openai/
+.wrangler/
+private/
+saves/
+artwork/
+*.zip
+*.tar.gz
