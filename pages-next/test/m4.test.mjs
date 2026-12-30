@@ -4,7 +4,7 @@ import {ITEMS,ROUTES,PERKS,SKILLS,initial,xpAtLevel,routeInfo,routeAvailability,
 const t=Date.UTC(2027,0,1,12);
 function ready(r){const s=initial(t);s.totalXP=xpAtLevel(r.level);for(const [k,v] of Object.entries(r.requires))s.skills[k]=v;return s}
 test('all eight routes have distinct valid pools; every advertised high-tier chance is attainable',()=>{
- assert.equal(ROUTES.length,8);assert.equal(Object.keys(ITEMS).length,49);
+ assert.equal(ROUTES.length,8);assert.equal(Object.keys(ITEMS).length,73);
  for(const r of ROUTES){assert.ok(r.pool.length>=3);assert.equal(new Set(r.pool).size,r.pool.length);for(const k of ['Common','Uncommon','Rare'])assert.ok(r.pool.some(id=>ITEMS[id].rarity===k));
  assert.ok(Math.abs(rareTierOdds(r).reduce((sum,o)=>sum+o.percent,0)-r.rareOrBetterPercent)<1e-8);
  const s=ready(r);assert.ok(routeAvailability(s,r.id).ok);assert.ok(startTrip(s,t,routeSkills(r)[0],null,()=>.001,r.id));assert.ok(r.pool.includes(s.trip.final));assert.ok(['Rare','Epic','Legendary','Mythic'].includes(ITEMS[s.trip.final].rarity));validateSave(s);

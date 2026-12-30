@@ -1,5 +1,6 @@
 // Standalone gateway for the existing game core. No Site bearer or real save.
 const OWNER='hoot-owner';
+export const AUTHORIZED_ART_RELEASE=Object.freeze({"plush-collection-m4.webp":"e4beabaa7e73b6683d4d747bf1538867d25e0e705d9b66b6467a05828d977a6e","seasonal-wear-m4.webp":"4a50fec4211ef5949ca006cfd1ba55c72e956d64c79680667c2ccf564c837a7b"});
 const PAIR_TTL=60_000, CHALLENGE_TTL=60_000, SESSION_TTL=15*60_000;
 const DEVICE_TTL=365*24*60*60_000, INACTIVE_TTL=90*24*60*60_000;
 const TOKEN=/^[a-f0-9]{64}$/;
@@ -40,7 +41,7 @@ function protectedResponse(response){const h=new Headers(response.headers);for(c
 function serviceAuth(request,secret){return !request.headers.has('origin')&&secretEqual(request.headers.get('x-hoot-service'),secret)}
 const gamePaths=new Map([['/api/save','GET'],['/api/weather','GET'],['/api/action','POST']]);
 
-export function createGateway({core,validateSave,clock=Date.now}){
+export function createGateway({core,validateSave,clock=Date.now,artRelease=AUTHORIZED_ART_RELEASE}){
  if(!core||typeof core.fetch!=='function'||typeof validateSave!=='function')throw new Error('Core and validator required.');
  async function proxy(request,env,path,body){
   const origin=new URL(request.url).origin,headers={'oai-authenticated-user-id':OWNER};
@@ -170,6 +171,18 @@ export function createGateway({core,validateSave,clock=Date.now}){
     if(!serviceAuth(request,env.HOOT_ADAPTER_SECRET))return err(401,'Unauthorized.');
     if(!c?.active)return err(503,'Migration not active.');
     const p=path.slice('/adapter'.length);
+    // Immutable release-only asset access: existing service authentication plus a
+    // reviewed exact filename and SHA; this cannot overwrite, delete, or touch a save.
+    if(p.startsWith('/release-assets/')&&request.method==='PUT'){
+     const name=p.slice('/release-assets/'.length),expected=artRelease[name];
+     if(!Object.hasOwn(artRelease,name)||request.headers.get('content-type')!=='image/webp'||request.headers.get('x-content-sha256')!==expected)return err(403,'Asset release not authorized.');
+     const bytes=await readBytes(request,ASSET_LIMIT);if(!bytes.byteLength||await hash(bytes)!==expected)return err(400,'Asset digest mismatch.');
+     const prior=await query(env,'SELECT sha256,mime FROM private_assets WHERE name=?',name).first();
+     if(prior)return prior.sha256===expected&&prior.mime==='image/webp'?json({alreadyPresent:true,sha256:expected}):err(409,'Existing asset differs; no overwrite.');
+     await query(env,'INSERT OR IGNORE INTO private_assets(name,mime,bytes,sha256) VALUES(?,?,?,?)',name,'image/webp',bytes.buffer,expected).run();
+     const verify=await query(env,'SELECT sha256,mime FROM private_assets WHERE name=?',name).first();
+     return verify?.sha256===expected&&verify.mime==='image/webp'?json({uploaded:true,sha256:expected},201):err(409,'Asset release not verified.');
+    }
     if(p==='/pair'&&request.method==='POST')return await issue(env,time);
     if(p==='/devices'&&request.method==='GET'){const rows=await query(env,'SELECT id,label,created_at,last_seen,expires_at,revoked_at FROM paired_devices ORDER BY last_seen DESC').all();return json({devices:rows.results})}
     if(p==='/revoke'&&request.method==='POST'){

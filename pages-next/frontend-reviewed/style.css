@@ -79,3 +79,49 @@
 
 /* M4 adventure trail and perks: compact, readable, mobile-first. */
 .adventure-heading{padding:12px 4px 8px}.adventure-heading>small{letter-spacing:.16em;color:#9eb994;font-size:.72rem;font-weight:800}.adventure-heading h2{margin:6px 0}.route-map{display:grid;gap:8px;margin:3px 0 18px}.route-tile{display:grid;grid-template-columns:42px minmax(0,1fr) 24px;align-items:center;gap:9px;text-align:left;width:100%;padding:10px 12px;color:#eddbba;background:#3a3226;border:1px solid #78654a;border-radius:12px;min-height:65px}.route-tile.current{border-color:#b9ce91;background:#3d5035;box-shadow:inset 0 0 0 1px #b9ce91}.route-tile.route-locked{background:#2b2824;color:#baa991}.route-tile.route-locked.current{border-color:#b6a176}.route-tile strong,.route-tile small{display:block}.route-tile small{color:#c7bda7;font-size:.76rem;line-height:1.3;margin-top:4px}.route-icon{font-size:1.5rem;text-align:center}.route-tile b{text-align:center;font-size:.9rem}.adventure-feature{border-color:#8e996d;background:#302c23}.route-checkpoints ul{list-style:none;margin:10px 0;padding:0}.route-checkpoints li{display:flex;justify-content:space-between;gap:12px;padding:8px 5px;border-bottom:1px dashed #67583d;color:#cebf9f;font-size:.82rem}.route-checkpoints strong{color:#eee0bd}.perk-list{display:grid;gap:7px;margin:8px 0}.perk-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px;padding:10px}.perk-card small,.perk-card strong{display:block}.perk-card small{font-size:.73rem;color:#b4bb9b}.perk-card p{margin:5px 0 0;font-size:.78rem}.perk-card button{max-width:126px;font-size:.75rem;white-space:normal}.perk-card button:disabled{opacity:.65;cursor:default}.rare-Epic{border-color:#ac78bf}.rare-Legendary{border-color:#d5ae56}.rare-Mythic{border-color:#7cd2c5}.route-tile:focus-visible{outline:2px solid #dcce9e;outline-offset:2px}
+
+/* M4 character reactions use the original sprite atlas plus local stage transforms. */
+.owl.lean-left .owl-body{transform:rotate(-7deg) scale(1.02,.98)}
+.owl.lean-right .owl-body{transform:rotate(7deg) scale(1.02,.98)}
+.owl.squish .owl-body{transform:scale(1.085,.93)}
+.owl[data-emote="soft-squish"] .owl-body{animation:pet-squash 1.35s ease-in-out both}
+.owl[data-emote="happy-wiggle"] .owl-body,.owl[data-emote="circle-sway"] .owl-body{animation:pet-wiggle 1.7s ease-in-out both}
+.owl[data-emote="happy-bounce"] .owl-body{animation:pet-bounce .85s ease-out both}
+.owl[data-emote="circle-swirl"] .owl-body{animation:pet-circle 2.2s ease-in-out both}
+.owl[data-emote="circle-squish"] .owl-body{animation:pet-squash 1.9s ease-in-out 2}
+.owl[data-emote="head-scratch"] .owl-body,.owl[data-emote="head-nuzzle"] .owl-body{animation:pet-nuzzle 1.9s ease-in-out both}
+@keyframes pet-squash{0%,100%{transform:none}25%,60%{transform:scale(1.10,.90) translateY(2%)}42%,82%{transform:scale(.98,1.025)}}
+@keyframes pet-wiggle{0%,100%{transform:none}15%,55%{transform:rotate(-7deg) scale(1.04,.97)}35%,75%{transform:rotate(7deg) scale(1.04,.97)}}
+@keyframes pet-bounce{0%,100%{transform:none}18%{transform:scale(1.08,.92)}46%{transform:translateY(-12%) scale(.96,1.04)}70%{transform:scale(1.04,.96)}}
+@keyframes pet-circle{0%,100%{transform:none}16%{transform:rotate(-6deg) translate(-3%,0)}32%{transform:translate(0,-3%) scale(.98,1.04)}51%{transform:rotate(6deg) translate(3%,0)}70%{transform:scale(1.08,.92)}86%{transform:rotate(-3deg)}}
+@keyframes pet-nuzzle{0%,100%{transform:none}25%,65%{transform:rotate(-8deg) scale(1.035,.96)}42%,80%{transform:rotate(5deg)}}
+.scene[data-plush-motion] .companion{z-index:5;left:50%;bottom:24%;width:clamp(45px,12%,77px);animation:none;pointer-events:none}
+.scene[data-plush-motion="hold"] .companion{left:53%;bottom:29%;transform:rotate(-11deg);animation:plush-hold 6s ease-in-out both}
+.scene[data-plush-motion="snuggle"] .companion{left:52%;bottom:26%;transform:rotate(-13deg);animation:plush-snuggle 2.6s ease-in-out infinite}
+.scene[data-plush-motion="snuggle"] .owl-body{animation:owl-snuggle 2.6s ease-in-out infinite}
+.scene[data-plush-motion="toss"] .companion{left:54%;bottom:25%;animation:plush-toss 2.2s cubic-bezier(.38,.02,.62,1) both}
+.scene[data-plush-motion="sleep-cuddle"] .companion{left:51.5%;bottom:25%;width:clamp(43px,11%,72px);transform:rotate(-15deg);animation:plush-sleep 5s ease-in-out infinite}
+.scene[data-plush-motion="sleep-cuddle"] .owl-body{animation:owl-sleep-cuddle 5s ease-in-out infinite}
+@keyframes plush-hold{0%,100%{transform:translate(45%,30%) rotate(7deg)}15%,80%{transform:translate(0,0) rotate(-10deg)}}
+@keyframes plush-snuggle{0%,100%{transform:translate(-4%,1%) rotate(-14deg)}50%{transform:translate(-12%,-4%) rotate(-22deg) scale(.98)}}
+@keyframes owl-snuggle{0%,100%{transform:rotate(2deg)}50%{transform:rotate(5deg) scale(1.025,.98)}}
+@keyframes plush-toss{0%{transform:translateY(0) rotate(-12deg)}21%{transform:translate(-9%,12%) rotate(-18deg)}46%{transform:translate(8%,-160%) rotate(30deg)}59%{transform:translate(24%,-135%) rotate(60deg)}80%{transform:translate(22%,5%) rotate(-13deg)}91%{transform:translate(18%,-18%) rotate(5deg)}100%{transform:translate(30%,12%) rotate(0)}}
+@keyframes plush-sleep{0%,100%{transform:rotate(-15deg) scale(1,.98)}50%{transform:rotate(-18deg) translateY(-2%) scale(1.015,1.02)}}
+@keyframes owl-sleep-cuddle{0%,100%{transform:rotate(3deg) scale(1,.985)}50%{transform:rotate(4deg) scale(.995,1.015)}}
+.home.reduced .owl-body,.home.reduced .companion{animation:none!important}
+@media(prefers-reduced-motion:reduce){.owl-body,.companion{animation:none!important}}
+
+/* Pixel-art sheet cells: exact 4x4 generated artwork kept behind the private asset adapter. */
+.item-atlas{position:relative;display:block;aspect-ratio:1;background-repeat:no-repeat;background-size:400% 400%;background-position:var(--atlas-x,0%) var(--atlas-y,0%);image-rendering:pixelated;width:100%;height:auto}.atlas-plush{background-image:var(--plush-atlas,none)}.atlas-wear{background-image:var(--wear-atlas,none)}
+.item-card .item-atlas{width:45px;height:45px;flex-shrink:0}.companion .item-atlas{width:100%;height:auto}.shelf-plushie .item-atlas{width:clamp(35px,9vw,54px)}.drag-ghost .item-atlas{width:68px;height:68px}.sprite-wrapper{display:block;position:relative}
+.variant-Uncommon::after,.variant-Rare::after,.variant-Epic::after,.variant-Legendary::after,.variant-Mythic::after{content:"✦";position:absolute;bottom:7%;right:6%;font-size:clamp(8px,1.5vw,14px);color:#e8d2a4;text-shadow:1px 1px #51462f}.variant-Uncommon::after{content:"✿";color:#b4d1d6}.variant-Rare::after{content:"✚";color:#e5a6a2}.variant-Epic::after{content:"✿";color:#b899dc}.variant-Legendary::after{color:#f7ce72}.variant-Mythic::after{content:"☾";color:#bdf3df}
+.owl-body .wear-layer{position:absolute;pointer-events:none;z-index:2;background-size:400% 400%}
+#wear-head{left:8%;width:84%;top:-20%;height:auto;aspect-ratio:1.4}#wear-head[data-shape="bonnet"]{left:0%;width:100%;top:-22%;aspect-ratio:1.25}#wear-head[data-shape="crown"]{top:-20%;left:10%;width:80%;aspect-ratio:1.5}
+#wear-body{left:4%;bottom:5%;width:92%;aspect-ratio:1.2;z-index:1}#wear-neck{left:12%;top:45%;width:76%;aspect-ratio:1.4;z-index:2}
+.season-list{display:grid;gap:7px}.season-list>div{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:#e6d5b7}.season-list small{color:#b8b29a;font-size:.72rem}
+.season-ambience{display:none;position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}.scene[data-area="garden"] .season-ambience,.scene[data-area="greenhouse"] .season-ambience,.scene[data-area="troopers"] .season-ambience{display:block}.season-ambience i{position:absolute;top:27%;left:15%;width:6px;height:5px;border-radius:0;opacity:.72;animation:season-drift 17s linear infinite;box-shadow:1px 1px 0 #694c25}
+.season-ambience i:nth-child(2){left:38%;animation-delay:-7s;top:12%}.season-ambience i:nth-child(3){left:69%;animation-delay:-13s;top:20%}.season-ambience i:nth-child(4){left:85%;animation-delay:-4s;top:13%}.season-ambience i:nth-child(5){left:52%;animation-delay:-11s;top:7%}
+.scene[data-season="spring"] .season-ambience i{background:#eaaeac}.scene[data-season="autumn"] .season-ambience i{background:#bc722e}.scene[data-season="summer"] .season-ambience i{background:#e0d78b;width:3px;height:3px;box-shadow:0 0 5px #e0d78b;animation:summer-glow 9s ease-in-out infinite}.scene[data-season="winter"] .season-ambience i{display:none}
+@keyframes season-drift{0%{transform:translate(0,-30px) rotate(0);opacity:0}10%{opacity:.8}55%{transform:translate(30px,160px) rotate(180deg)}100%{transform:translate(-15px,350px) rotate(360deg);opacity:0}}
+@keyframes summer-glow{0%,100%{transform:translate(-10px,5px);opacity:0}40%{transform:translate(25px,-30px);opacity:.8}70%{transform:translate(5px,15px);opacity:.5}}
+.home.reduced .season-ambience,.home.reduced .season-ambience i{display:none!important}@media(prefers-reduced-motion:reduce){.season-ambience{display:none!important}}

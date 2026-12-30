@@ -15,9 +15,9 @@ function db(){
  const DB={prepare,async batch(statements){d.exec('BEGIN');try{const out=statements.map(({sql,args})=>({meta:{changes:Number(d.prepare(sql).run(...args).changes)}}));d.exec('COMMIT');return out}catch(e){d.exec('ROLLBACK');throw e}}};
  return {d,DB};
 }
-function harness(){
+function harness(artRelease=undefined){
  const {d,DB}=db();let time=Date.UTC(2027,0,1,12);
- const env={DB,PAGES_ORIGIN:PAGES,HOOT_ADAPTER_SECRET:adapter,HOOT_MIGRATION_SECRET:migration},gateway=createGateway({core:createWorker({},()=>time),validateSave,clock:()=>time});
+ const env={DB,PAGES_ORIGIN:PAGES,HOOT_ADAPTER_SECRET:adapter,HOOT_MIGRATION_SECRET:migration},gateway=createGateway({core:createWorker({},()=>time),validateSave,clock:()=>time,...(artRelease?{artRelease}:{})});
  const req=(path,method='GET',body,headers={})=>gateway.fetch(new Request(BACKEND+path,{method,headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...headers},...(body===undefined?{}:{body:JSON.stringify(body)})}),env);
  const admin=(path,method='GET',body)=>req('/admin/'+path,method,body,{'X-Hoot-Service':migration});
  const svc=(path,method='GET',body)=>req('/adapter/'+path,method,body,{'X-Hoot-Service':adapter});
@@ -112,4 +112,28 @@ test('browser transport reconnects silently after a fresh page load, no plaintex
  await transport.exchange('Fixture device');assert.ok(stripped);assert.ok(saved.key);assert.equal(saved.key.extractable,false);assert.equal(saved.token,undefined);
  const t2=createPagesTransport(BACKEND,{fetcher,deviceStore:store,clock:h.now});await t2.reconnect();assert.equal((await t2.request('/api/save')).status,200);
  h.advance(16*60_000);assert.equal((await t2.request('/api/save')).status,200);await t2.logout();assert.equal(saved,undefined);
+});
+
+test('M4 immutable private art release rejects forged origin, wrong digest, unreviewed names, and never changes game save',async()=>{
+ const bytes=Uint8Array.of(1,3,3,7),sha=await hash(bytes),name='fixture-m4.webp',h=harness({[name]:sha});const snap=await h.activate();
+ const release=(file,body,headers={})=>h.gateway.fetch(new Request(BACKEND+'/adapter/release-assets/'+file,{method:'PUT',headers:{'X-Hoot-Service':adapter,'Content-Type':'image/webp','X-Content-SHA256':sha,...headers},body}),h.env);
+ delete h.env.HOOT_MIGRATION_SECRET;
+ assert.equal((await release(name,bytes,{Origin:PAGES})).status,401);
+ assert.equal((await release(name,bytes,{'X-Hoot-Service':'0'.repeat(64)})).status,401);
+ assert.equal((await release('other.webp',bytes)).status,403);
+ assert.equal((await release(name,Uint8Array.of(4,4))).status,400);
+ assert.equal((await release(name,bytes)).status,201);assert.equal((await release(name,bytes)).status,200);
+ const row=h.d.prepare('SELECT revision,state_json FROM home_saves WHERE owner_id=?').get('hoot-owner');assert.equal(row.revision,snap.revision);assert.equal(row.state_json,snap.state_json);
+ assert.equal((await h.req('/assets/'+name)).status,403);const paired=await h.pair();const img=await h.browser('/assets/'+name,'GET',undefined,paired.token);assert.deepEqual(new Uint8Array(await img.arrayBuffer()),bytes);
+});
+test('explicit coding milestone awards one skill point and coding badge once, with reward correction',async()=>{
+ const h=harness();await h.activate();
+ const request={event_id:'m4-event-004',milestone_id:'m4-milestone-04',event_type:'difficult_bug_fixed',category:'coding'};
+ const receipt=await rpcData(await h.rpc('record_hoot_milestone',request));assert.ok(receipt.accepted);
+ const state=()=>JSON.parse(h.d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
+ assert.equal(state().skills.Power,2);assert.ok(state().badges['hello-world']);
+ assert.equal((await rpcData(await h.rpc('record_hoot_milestone',request))).duplicate,true);
+ assert.equal(state().skills.Power,2);
+ const p=await h.pair();await h.browser('/api/action','POST',{kind:'undo_reward',id:'correction-004',event_id:request.event_id},p.token);
+ assert.equal(state().skills.Power,1);
 });

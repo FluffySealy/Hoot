@@ -9,7 +9,7 @@ import {createGateway,hash} from '../worker/gateway.mjs';
 import {createWorker} from '../core/worker/index.mjs';
 import {initial,validateSave} from '../core/client/simulation.mjs';
 const ROOT=new URL('../',import.meta.url),ORIGIN='https://code.example',BACKEND='https://backend.example';
-const FILES=['cottage-detail.webp','garden-detail.webp','greenhouse-detail.webp','troopers-detail.webp','hoot-runtime-atlas.webp','hoot-original-profile.webp','toast.webp','bell-ball.webp'];
+const FILES=['cottage-detail.webp','garden-detail.webp','greenhouse-detail.webp','troopers-detail.webp','hoot-runtime-atlas.webp','hoot-original-profile.webp','toast.webp','bell-ball.webp','plush-collection-m4.webp','seasonal-wear-m4.webp'];
 const adapter='a'.repeat(64),migration='b'.repeat(64);
 const realTimeout=setTimeout,realInterval=setInterval;
 function harnessDOM(){

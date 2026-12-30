@@ -2,6 +2,7 @@ import * as Sim from '../client/simulation.mjs';
 const AWARDS=Object.freeze({
  question_resolved:{xp:5,interest:'Intelligence'},brainstorm:{xp:15,interest:'Creativity'},difficult_bug_fixed:{xp:40,interest:'Focus'},story_completed:{xp:50,interest:'Creativity'},research_finished:{xp:60,interest:'Exploration'},substantial_feature:{xp:150,interest:'Focus'},major_project:{xp:500,interest:'Intelligence'},sincere_praise:{xp:10,interest:'Empathy'}
 });
+const WORK_CATEGORIES=Object.freeze({coding:'Power',creative:'Fly',research:'Stamina',organisation:'Run',sustained:'Stamina',general:null});
 const ID=/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,79}$/;
 const JSON_HEADERS={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:JSON_HEADERS});
@@ -55,29 +56,29 @@ function applyAction(s,act,now){
  case 'collection':if(!['Owned','All designs','Badges'].includes(act.collection))throw Error('Invalid collection.');s.lastCollection=act.collection;r=true;break;
  case 'delete_journal':if(typeof act.journal!=='string')throw Error('Invalid journal ID.');s.journal=s.journal.filter(e=>e.id!==act.journal);r=true;break;
  case 'chat_switch':if(typeof act.value!=='boolean')throw Error('Invalid chat setting.');s.chatEnabled=act.value;r=true;break;
- case 'undo_reward':{const event=s.chatEvents.find(e=>e.id===act.event_id);if(!event||event.undone){r=false;break;}event.undone=true;s.totalXP=Math.max(0,s.totalXP-event.xp);s.interests[event.interest]=Math.max(1,s.interests[event.interest]-event.interestDelta);if(event.type==='sincere_praise'){s.happiness=Math.max(0,s.happiness-event.happyDelta);s.affection=Math.max(0,s.affection-event.affectionDelta);}s.journal=s.journal.filter(e=>e.rewardEvent!==event.id);r=true;break;}
+ case 'undo_reward':{const event=s.chatEvents.find(e=>e.id===act.event_id);if(!event||event.undone){r=false;break;}event.undone=true;s.totalXP=Math.max(0,s.totalXP-event.xp);if(event.practice&&Sim.SKILLS.includes(event.practice))s.skills[event.practice]=Math.max(1,s.skills[event.practice]-1);s.interests[event.interest]=Math.max(1,s.interests[event.interest]-event.interestDelta);if(event.type==='sincere_praise'){s.happiness=Math.max(0,s.happiness-event.happyDelta);s.affection=Math.max(0,s.affection-event.affectionDelta);}s.journal=s.journal.filter(e=>e.rewardEvent!==event.id);r=true;break;}
  default:throw Error('Unknown action.');
  }
  s.actionReceipts.push({id:act.id,kind:act.kind,result:r??null});if(s.actionReceipts.length>200)s.actionReceipts.splice(0,s.actionReceipts.length-200);return r??null;
 }
 function reward(s,args,now){
- if(!keys(args,['event_id','event_type','milestone_id'])||!ID.test(args.event_id||'')||!Object.hasOwn(AWARDS,args.event_type)||!ID.test(args.milestone_id||''))throw Error('Invalid reward event. Use opaque stable IDs and a fixed type.');
+ if(!keys(args,['event_id','event_type','milestone_id','category'])||!ID.test(args.event_id||'')||!Object.hasOwn(AWARDS,args.event_type)||!ID.test(args.milestone_id||'')||(args.category!==undefined&&!Object.hasOwn(WORK_CATEGORIES,args.category)))throw Error('Invalid reward event. Use opaque stable IDs and a fixed type.');
  if(!s.chatEnabled)return {accepted:false,disabled:true,xp:0};
- const existing=s.chatEvents.find(x=>x.id===args.event_id);if(existing){if(existing.type!==args.event_type||existing.milestone!==args.milestone_id)throw Error('Event ID was already used for a different reward.');return {accepted:false,duplicate:true,xp:0};}
+ const existing=s.chatEvents.find(x=>x.id===args.event_id);if(existing){if(existing.type!==args.event_type||existing.milestone!==args.milestone_id||(existing.category||null)!==(args.category||null))throw Error('Event ID was already used for a different reward.');return {accepted:false,duplicate:true,xp:0};}
  if(s.chatEvents.length>=5000)throw Error('Reward history is full. Export before adding more.');
  const rule=AWARDS[args.event_type];const previous=s.chatEvents.filter(x=>x.milestone===args.milestone_id&&!x.undone).reduce((sum,e)=>sum+e.xp,0);
- const gain=Math.max(0,rule.xp-previous);if(!gain)return {accepted:false,duplicateMilestone:true,xp:0};
+ if(!previous&&s.chatEvents.some(e=>e.milestone===args.milestone_id&&e.undone))return {accepted:false,duplicateMilestone:true,xp:0};const gain=Math.max(0,rule.xp-previous);if(!gain)return {accepted:false,duplicateMilestone:true,xp:0};
  const interest=rule.interest;const interestDelta=previous===0?1:0;
  const oldHappy=s.happiness,oldAffection=s.affection;if(args.event_type==='sincere_praise'){s.happiness=Math.min(100,s.happiness+3);s.affection=Math.min(100,s.affection+2)}
- s.totalXP+=gain;s.interests[interest]+=interestDelta;
- s.chatEvents.push({id:args.event_id,milestone:args.milestone_id,type:args.event_type,xp:gain,interest,interestDelta,happyDelta:s.happiness-oldHappy,affectionDelta:s.affection-oldAffection,at:new Date(now).toISOString(),undone:false});
+ s.totalXP+=gain;s.interests[interest]+=interestDelta;const practice=(previous===0&&args.event_type!=='sincere_praise'&&WORK_CATEGORIES[args.category])||null;if(practice)s.skills[practice]++;if(args.category==='coding'&&['difficult_bug_fixed','substantial_feature','major_project'].includes(args.event_type))Sim.badge(s,'hello-world',now);
+ s.chatEvents.push({id:args.event_id,milestone:args.milestone_id,type:args.event_type,xp:gain,category:args.category||null,practice,interest,interestDelta,happyDelta:s.happiness-oldHappy,affectionDelta:s.affection-oldAffection,at:new Date(now).toISOString(),undone:false});
  s.journal.unshift({id:'journal-'+s.nextId++,type:'chat_reward',title:args.event_type.replaceAll('_',' '),body:'+'+gain+' XP · conversation reward (no transcript saved).',at:new Date(now).toISOString(),rewardEvent:args.event_id});
  return {accepted:true,xp:gain};
 }
 const toolDefinitions=[
  {name:'get_hoot_weather_status',description:'Read the live Bristol city weather that Hoot’s private home is using. Returns only temperature, weather category, day/night, source, freshness and whether the configured OpenWeather provider responded; never an API key, user location or save data.',inputSchema:{type:'object',additionalProperties:false,properties:{}},annotations:{readOnlyHint:true}},
  {name:'get_hoot_progress_status',description:'Read whether the owner has activated the real Hoot cloud save and explicitly enabled chat rewards. Returns level/XP and opt-in status only, not history, conversation text or personal information.',inputSchema:{type:'object',additionalProperties:false,properties:{}},annotations:{readOnlyHint:true}},
- {name:'record_hoot_milestone',description:'After the owner explicitly enables chat rewards in Hoot’s private home, record one completed meaningful milestone or sincere praise during an actual conversation with the owner. No transcript, personal information, speculative rewards or test events. Use stable opaque event and milestone IDs; same milestone upgrades award only the difference. Do not call for routine followups. Check opt-in first.',inputSchema:{type:'object',additionalProperties:false,properties:{event_id:{type:'string',pattern:'^[a-zA-Z0-9][a-zA-Z0-9_-]{7,79}$'},milestone_id:{type:'string',pattern:'^[a-zA-Z0-9][a-zA-Z0-9_-]{7,79}$'},event_type:{type:'string',enum:Object.keys(AWARDS)}},required:['event_id','milestone_id','event_type']},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true}}
+ {name:'record_hoot_milestone',description:'After the owner explicitly enables chat rewards in Hoot’s private home, record one completed meaningful milestone or sincere praise during an actual conversation with the owner. No transcript, personal information, speculative rewards or test events. Use stable opaque event and milestone IDs; same milestone upgrades award only the difference. Do not call for routine followups. Check opt-in first.',inputSchema:{type:'object',additionalProperties:false,properties:{event_id:{type:'string',pattern:'^[a-zA-Z0-9][a-zA-Z0-9_-]{7,79}$'},milestone_id:{type:'string',pattern:'^[a-zA-Z0-9][a-zA-Z0-9_-]{7,79}$'},event_type:{type:'string',enum:Object.keys(AWARDS)},category:{type:'string',enum:Object.keys(WORK_CATEGORIES),description:'Optional coarse category for one game skill point; no project names or conversation text.'}},required:['event_id','milestone_id','event_type']},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true}}
 ];
 function progress(r){if(!r.exists)return {exists:false,chat_enabled:false};return {exists:true,chat_enabled:r.state.chatEnabled,level:Sim.profileLevel(r.state).level,total_xp:r.state.totalXP};}
 const rpc=(id,result)=>json({jsonrpc:'2.0',id,result});

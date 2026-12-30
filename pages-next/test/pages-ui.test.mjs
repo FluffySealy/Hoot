@@ -14,7 +14,7 @@ let chromium;try{({chromium}=require('playwright'))}catch{}
 const browserPath=process.env.CHROMIUM_PATH||chromium?.executablePath();
 const ROOT=new URL('../',import.meta.url);
 const ORIGIN='https://code.example',BACKEND='https://backend.example';
-const FILES=['cottage-detail.webp','garden-detail.webp','greenhouse-detail.webp','troopers-detail.webp','hoot-runtime-atlas.webp','hoot-original-profile.webp','toast.webp','bell-ball.webp'];
+const FILES=['cottage-detail.webp','garden-detail.webp','greenhouse-detail.webp','troopers-detail.webp','hoot-runtime-atlas.webp','hoot-original-profile.webp','toast.webp','bell-ball.webp','plush-collection-m4.webp','seasonal-wear-m4.webp'];
 const adapter='a'.repeat(64),migration='b'.repeat(64),png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jv1sAAAAASUVORK5CYII=','base64');
 function build(){execFileSync(process.execPath,['scripts/build-pages.mjs'],{cwd:ROOT,env:{...process.env,HOOT_API_ORIGIN:BACKEND,HOOT_PAGES_RELEASE_APPROVED:'yes'}})}
 test('Pages artifact contains source only; CSP uses configured public Worker',()=>{
