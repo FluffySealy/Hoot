@@ -345,3 +345,6 @@
    remain fixed at the measured soles rather than following a rectangular pair. */
 .owl-body #wear-feet[data-side="1"] .rig-boot-left{transform:rotate(var(--boot-l-angle)) scaleX(-1)}
 .owl-body #wear-feet[data-side="-1"] .rig-boot-right{transform:rotate(var(--boot-r-angle)) scaleX(-1)}
+
+/* Each knit band preserves the actual art while following the belly taper. */
+.cardigan-knit-band{position:absolute;display:block;background-image:var(--detail-image);background-size:var(--detail-size);background-position:var(--detail-pos);background-repeat:no-repeat;image-rendering:pixelated;pointer-events:none}

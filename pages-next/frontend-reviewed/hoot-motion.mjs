@@ -159,27 +159,42 @@ function rigForeground(row,col){
 // Exact lower alpha bounds measured from the original toe silhouettes, per frame.
 // [centre X, toe sole Y, width including allowance, lower cut-out top].
 const footLandmarks=[[[[63.0,195,35,184],[121.5,195,36,184]],[[61.0,197,39,186],[121.5,196,36,185]],[[61.0,197,39,186],[121.5,197,36,186]],[[62.0,197,35,186],[120.5,197,36,186]],[[68.5,197,38,186],[126.0,197,35,186]],[[63.5,196,36,185],[123.0,196,35,185]]],[[[51.5,189,29,178],[92.0,189,31,178]],[[35.0,186,29,175],[78.0,189,33,178]],[[35.5,186,30,175],[79.5,189,32,178]],[[40.0,186,29,175],[85.0,189,33,178]],[[39.0,185,29,174],[84.5,189,32,178]],[[37.0,186,29,175],[83.0,189,33,178]],[[49.5,187,29,176],[92.0,189,31,178]],[[49.0,189,29,178],[90.0,189,31,178]]],[[[103.5,199,29,188],[139.5,195,29,184]],[[102.0,199,29,188],[138.0,195,29,184]],[[101.0,199,29,188],[137.5,195,29,184]],[[111.5,199,29,188],[139.0,195,35,184]],[[105.0,199,29,188],[141.0,195,29,184]],[[100.0,199,29,188],[136.5,195,29,184]],[[101.0,199,29,188],[138.5,195,29,184]],[[101.0,199,29,188],[138.0,195,29,184]]],[[[65.5,186,32,175],[119.0,186,33,175]],[[59.5,186,32,175],[113.0,186,33,175]],[[55.5,186,32,175],[110.0,186,33,175]],[[65.5,187,32,176],[119.5,187,34,176]]],[[[62.0,198,33,187],[126.5,198,34,187]],[[62.5,198,34,187],[126.0,198,33,187]],[[62.0,192,31,181],[128.0,191,31,180]],[[62.0,198,33,187],[126.5,198,34,187]],[[63.0,198,33,187],[126.5,198,34,187]]],[[[60.5,189,29,178],[126.5,190,38,179]],[[57.5,189,29,178],[123.0,190,37,179]],[[57.5,189,29,178],[123.5,189,38,178]],[[57.5,189,29,178],[123.5,189,38,178]],[[56.0,189,29,178],[122.0,190,37,179]],[[57.5,189,29,178],[124.0,189,37,178]],[[56.5,189,29,178],[122.5,189,38,178]],[[57.0,189,29,178],[123.0,189,37,178]]],[[[68.0,185,31,174],[117.0,185,31,174]],[[77.5,186,32,175],[126.0,186,31,175]],[[70.0,185,31,174],[119.5,185,30,174]],[[69.5,184,30,173],[120.0,184,29,173]],[[71.0,185,31,174],[120.5,185,30,174]],[[67.0,185,31,174],[118.0,185,31,174]]],[[[64.5,189,36,178],[129.0,189,35,178]],[[61.5,190,40,179],[128.5,190,38,179]],[[63.0,189,37,178],[127.5,189,36,178]],[[66.0,189,39,178],[128.5,189,36,178]],[[64.0,190,39,179],[127.5,190,36,179]],[[64.0,189,37,178],[128.5,189,36,178]]],[[[70.5,200,36,189],[125.0,200,33,189]],[[68.0,200,33,189],[123.5,200,36,189]],[[68.5,200,36,189],[125.0,200,33,189]],[[65.5,200,34,189],[121.0,200,35,189]],[[69.5,200,34,189],[125.5,199,32,188]],[[67.5,200,34,189],[124.5,200,34,189]]]];
+// Pixel samples of the ORIGINAL alpha contour, measured in each 192×208
+// cell. Crown = [centre X, rim-contact Y, measured span plus 2px cloth];
+// belly = [centre X, width at 17px above hem]. Anatomical scan windows
+// exclude the raised wing rather than using the entire cell's bounding box.
+const crownContacts=[[[94.5,61,140],[95.0,61,141],[95.0,61,141],[95.0,60,139],[103.0,60,137],[93.5,61,138]],[[109.5,88,116],[110.0,88,117],[105.0,87,117],[108.0,87,119],[108.0,86,119],[105.0,88,117],[111.5,88,116],[109.5,89,116]],[[76.5,98,116],[72.5,98,112],[78.0,98,119],[79.0,98,113],[78.5,98,118],[77.0,98,121],[75.0,98,113],[77.0,98,113]],[[95.5,71,132],[90.0,70,133],[89.0,70,135],[94.5,70,128]],[[96.0,64,133],[95.5,64,130],[96.5,58,132],[96.0,64,131],[95.5,65,130]],[[92.5,67,140],[90.5,67,138],[90.5,67,140],[90.5,70,140],[88.5,69,140],[91.0,69,139],[89.5,69,138],[90.5,71,136]],[[94.5,71,120],[108.0,71,119],[95.0,71,121],[94.5,71,120],[95.5,71,120],[91.5,72,120]],[[94.0,68,123],[98.0,67,115],[89.5,67,116],[94.5,68,122],[92.0,69,119],[94.5,69,120]],[[94.0,57,131],[87.5,62,130],[95.5,57,130],[91.5,57,124],[105.0,59,131],[96.0,57,131]]];
+const bellyContacts=[[[97.0,115],[97.0,115],[97.5,114],[96.5,108],[97.5,104],[96.5,112]],[[91.0,105],[92.5,98],[85.5,96],[89.5,92],[89.0,91],[86.0,97],[90.0,105],[90.0,103]],[[98.0,93],[97.5,98],[98.5,96],[100.5,86],[99.0,91],[97.0,99],[98.0,97],[99.5,98]],[[96.0,105],[90.0,105],[87.0,105],[96.0,105]],[[96.0,107],[96.0,107],[96.0,99],[95.5,106],[96.0,107]],[[101.0,121],[102.0,133],[102.5,132],[97.0,123],[96.0,123],[97.5,124],[96.0,125],[98.0,125]],[[96.5,98],[105.0,103],[95.5,98],[97.5,100],[96.5,98],[95.5,100]],[[95.0,113],[98.0,119],[96.0,119],[96.0,113],[96.0,119],[95.5,112]],[[94.0,111],[101.0,111],[93.0,113],[95.0,113],[94.0,111],[94.0,113]]];
 const rigRect=(cx,top,w,h,angle=0)=>({x:cx-w/2,y:top,w,h,angle});
 export function wardrobeFrame(row,col){
  const f=rigFrames[row]?.[col]||rigFrames[0][0];
  const [hx,hy,hw,ht,ex,ey,es,et,bx,ny,bw,by,bt,lfx,lfy,rfx,rfy]=f;
  const side=row===1?1:row===2?-1:0,depth=side ? .84 : 1;
- // Seat brim on the forehead and rotate about the contact point rather than
- // letting a tilted hat swing around its centre. Bonnet ties finish at the neck.
- const hatWidth=hw*(side?.99:1.00),hatHeight=hatWidth*.92;
+ // The hat artwork has a deep curved opening: its outer bottom is NOT
+ // the seating line. It must wrap the forehead, and both rim ends must meet
+ // the head silhouette. For the original front cell the crown spans x26..166
+ // at y60, the brow begins at y40. The brim opening is ~21% of the art height.
+ // The same measured crown/angle on each cell drives the contact geometry.
+ const [rimX,rimY,hatWidth]=crownContacts[row]?.[col]||crownContacts[0][0],hatHeight=hatWidth*.80;
  const head={
-  'wizard-hat':{...rigRect(hx,hy+28-hatHeight,hatWidth,hatHeight,ht),origin:'50% 92%'},
-  beanie:{...rigRect(hx,hy+33-hatHeight*.86,hatWidth,hatHeight*.86,ht),origin:'50% 90%'},
+  'wizard-hat':{...rigRect(rimX,rimY-hatWidth*.86,hatWidth,hatWidth*.86,ht),origin:'50% 82%'},
+  beanie:{...rigRect(rimX,rimY-hatHeight,hatWidth,hatHeight,ht),origin:'50% 79%'},
   bonnet:{...rigRect(hx+side*3,ny+8-hw*1.07,hw*1.17,hw*1.07,ht),origin:'50% 50%'},
   crown:{...rigRect(hx,hy+47-hw*.44,hw*1.02,hw*.44,ht),origin:'50% 87%'}
  };
  const chestH=by-ny,torsoTilt=side?-bt:bt,torsoX=bx-side*4;
- // The tailored cardigan texture is a rounded, sleeveless owl-shaped front,
- // not the display illustration squashed onto a rectangle. The side texture
- // puts its button seam towards the face. Original wings remain above fabric.
+ const [bellyX,bellyW]=bellyContacts[row]?.[col]||bellyContacts[0][0];
+ // The knitted strips follow the changing lower silhouette, including
+ // lateral movement of the belly in a flight or leaned pose.
+ const knitFit={variance:Math.max(-.12,Math.min(.12,bellyW/bw-(side?.84:.79))),shift:Math.max(-.12,Math.min(.12,(bellyX-torsoX)/bw*(side===-1?-1:1)))};
+
+ // The front cell's torso at collar/wing seams spans roughly 145px;
+ // x52..142 at the rounded belly hem. Fit the full knitted shoulder width,
+ // and let the rounded tailored hem taper naturally. Pose-specific widths
+ // are measured from the original owl, not from the inventory thumbnail.
  const body={
-  cardigan:rigRect(torsoX,ny+(side?9:3),bw*(side?.88:.89),chestH-(side?11:5),torsoTilt),
-  cloak:rigRect(torsoX,ny+(side?7:0),bw*(side?.94:.94),chestH-(side?5:0),torsoTilt)
+  cardigan:rigRect(torsoX,ny+(side?4:1),bw*(side?1.02:1.035),chestH-(side?7:5),torsoTilt),
+  cloak:rigRect(torsoX,ny+(side?7:0),bw*(side?.99:1.00),chestH-(side?5:0),torsoTilt)
  };
  const neck={
   bowtie:rigRect(ex-side*7,ny+(side?8:1),Math.min(43,bw*.30),Math.min(22,bw*.16),torsoTilt),
@@ -199,17 +214,18 @@ export function wardrobeFrame(row,col){
  const strap={start:strapStart,end:strapEnd};
  const pin=rigRect(torsoX+side*bw*.13+(side?0:bw*.22),ny+chestH*.24,15*depth,17*depth,torsoTilt);
  const feet=footLandmarks[row]?.[col]||footLandmarks[0][0];
- const bh=side?26:29;
- const bootL=rigRect(feet[0][0],feet[0][1]-bh+2,feet[0][2],bh,side?-side*9:bt);
- const bootR=rigRect(feet[1][0],feet[1][1]-bh+2,feet[1][2],bh,side?-side*7:bt);
+ // Original toes are only ~11–14px high. A short wellie is a little taller
+ // than the toes, but its cuff tucks behind the lower feather/knit hem.
+ const fittedBoot=(f,angle)=>{const h=Math.max(21,Math.min(24,f[1]-f[3]+12));return rigRect(f[0],f[1]-h+1,f[2]-6,h,angle)};
+ const bootL=fittedBoot(feet[0],side?-side*6:bt),bootR=fittedBoot(feet[1],side?-side*5:bt);
  // A lower-edge notch removes only the original toe area when boots are worn.
  // The boots themselves cover the notches; bare feet are never altered.
- const [fl,fr]=feet,cutL=[fl[0]-fl[2]/2,fl[0]+fl[2]/2,fl[3]],cutR=[fr[0]-fr[2]/2,fr[0]+fr[2]/2,fr[3]];
+ const [fl,fr]=feet,cutL=[fl[0]-fl[2]/2,fl[0]+fl[2]/2,fl[3]-4],cutR=[fr[0]-fr[2]/2,fr[0]+fr[2]/2,fr[3]-4];
  // Adjacent perspective feet must not produce intersecting notch polygons.
  const mid=(cutL[1]+cutR[0])/2;if(cutL[1]>cutR[0]){cutL[1]=mid;cutR[0]=mid;}
  const toeClip=[[0,0],[192,0],[192,208],[cutR[1],208],[cutR[1],cutR[2]],[cutR[0],cutR[2]],[cutR[0],208],[cutL[1],208],[cutL[1],cutL[2]],[cutL[0],cutL[2]],[cutL[0],208],[0,208]];
 
- return {head,body,neck,face,back,pin,bootL,bootR,toeClip,strap,foreground:rigForeground(row,col),side};
+ return {head,body,neck,face,back,pin,bootL,bootR,toeClip,strap,knitFit,anatomy:{rimX,rimY,hatWidth,bellyX,bellyW,footLandmarks:feet},foreground:rigForeground(row,col),side};
 }
 const pct=(n,total)=>(Math.round(n/total*100000)/1000)+'%';
 function applyRect(node,rect){
@@ -228,6 +244,7 @@ export function dressWardrobeFrame(nodes,row,col){
   const node=nodes[key];if(!node||node.hidden)continue;
   node.dataset.side=String(r.side);applyRect(node,r[key][node.dataset.shape]);
  }
+ if(nodes.body && !nodes.body.hidden){nodes.body.style.setProperty('--knit-variance',String(r.knitFit.variance));nodes.body.style.setProperty('--knit-shift',String(r.knitFit.shift));}
  if(nodes.hat)applyRect(nodes.hat,r.head['wizard-hat']);
  if(nodes.back&&!nodes.back.hidden)applyRect(nodes.back,r.back);
  if(nodes.strap){
