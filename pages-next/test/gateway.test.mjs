@@ -144,3 +144,20 @@ test('pin changes are owner-authenticated, idempotent, and do not fabricate pet 
  const s=(await(await h.browser('/api/save','GET',undefined,b.token)).json()).state;
  assert.deepEqual(s.pinnedItems,[item.instanceId]);assert.deepEqual(s.inventory.find(i=>i.instanceId===item.instanceId).days,item.days);assert.equal(s.totalXP,copy.totalXP);
 });
+
+test('fixed public weather reads no game save, exposes no key/identity, refuses other origins and query input, caches results',async()=>{
+ let calls=0;const t=Date.UTC(2027,0,1,12),key='fake-weather-key-fixture',core=createWorker({},()=>t,async url=>{
+  calls++;assert.equal(new URL(url).searchParams.get('appid'),key);assert.equal(new URL(url).searchParams.get('lat'),'51.4545');
+  return new Response(JSON.stringify({weather:[{id:500,icon:'10d'}],main:{temp:8},dt:t/1000}),{status:200});
+ });
+ const cache=new Map(),gateway=createGateway({core,validateSave,clock:()=>t,weatherCache:()=>({async match(req){return cache.get(req.url)?.clone()},async put(req,res){cache.set(req.url,res)}})});
+ const env={OPENWEATHER_API_KEY:key,DB:{prepare(){throw Error('Weather must never access a save or database');}}},origin='https://hoot-offline-home.humanelatch6.chatgpt.site';
+ const req=(path,method='GET',o=origin)=>gateway.fetch(new Request(BACKEND+path,{method,headers:{Origin:o}}),env);
+ assert.equal((await req('/public/weather','POST')).status,403);
+ assert.equal((await req('/public/weather?lat=9')).status,403);
+ assert.equal((await req('/public/weather','GET','https://other.example')).status,403);
+ assert.equal(calls,0);
+ const r=await req('/public/weather');assert.equal(r.status,200);assert.equal(r.headers.get('Access-Control-Allow-Origin'),origin);const b=await r.json();assert.deepEqual(b,{available:true,kind:'rain',temp:8,isDay:true,source:'OpenWeather',at:t,stale:false});assert.doesNotMatch(JSON.stringify(b),/fake-weather-key|"openweather":/i);
+ const other=await req('/public/weather','GET','https://localhost');assert.equal(other.headers.get('Access-Control-Allow-Origin'),'https://localhost');assert.equal((await other.json()).temp,8);assert.equal(calls,1);
+ assert.equal((await req('/api/save')).status,503); // unrelated private route is still closed
+});

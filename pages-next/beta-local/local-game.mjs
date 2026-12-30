@@ -1,7 +1,7 @@
-// One game reducer; the build copies the reviewed action reducer from the Worker.
+// One canonical shared game reducer; no runtime code extraction.
 // This adapter never uses network, a device credential, or an owner's cloud save.
 import * as Sim from './simulation.mjs';
-import {applyAction} from './local-actions.mjs';
+import {applyGameAction} from './actions.mjs';
 const FORMAT='hoot-local-beta/v1', DB='hoot-local-beta-v1', MAX=1_000_000;
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}});
 function enrich(s){s.chatEnabled=false;s.chatEvents=[];s.actionReceipts=Array.isArray(s.actionReceipts)?s.actionReceipts:[];return s}
@@ -38,7 +38,7 @@ export function makeLocalGame({store,clock=Date.now}){
    if(path==='/api/save'&&method==='GET')return reply(await transact(()=>null));
    if(path==='/api/action'&&method==='POST'){
     if(['chat_switch','undo_reward'].includes(body?.kind))return reply({error:'ChatGPT is not connected in the local beta.'},400);
-    return reply(await transact((s,now)=>applyAction(s,body,now)));
+    return reply(await transact((s,now)=>applyGameAction(s,body,now)));
    }
    if(path==='/api/local-restore'&&method==='POST'){
     validateBackup(body,clock());return reply(await transact(()=>({replacement:body})));

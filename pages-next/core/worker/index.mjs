@@ -1,4 +1,5 @@
 import * as Sim from '../client/simulation.mjs';
+import * as Actions from '../client/actions.mjs';
 const AWARDS=Object.freeze({
  question_resolved:{xp:5,interest:'Intelligence'},brainstorm:{xp:15,interest:'Creativity'},difficult_bug_fixed:{xp:40,interest:'Focus'},story_completed:{xp:50,interest:'Creativity'},research_finished:{xp:60,interest:'Exploration'},substantial_feature:{xp:150,interest:'Focus'},major_project:{xp:500,interest:'Intelligence'},sincere_praise:{xp:10,interest:'Empathy'}
 });
@@ -39,33 +40,14 @@ async function update(db,owner,fn,now=Date.now()){
  }
  throw Error('Save changed on another device. Please retry.');
 }
-function applyAction(s,act,now){
- if(!keys(act,['kind','id','item','action','name','skill','passenger','setting','value','tab','collection','journal','event_id','route','perk','pin_kind','pin_id','outfit','note'])||!ID.test(act.id||''))throw Error('Invalid action.');
- const receipt=s.actionReceipts.find(x=>x.id===act.id);if(receipt){if(receipt.kind!==act.kind)throw Error('Action ID is already used.');return receipt.result;}
+function applyCloudOnly(s,act,now){
  let r;
  switch(act.kind){
- case 'pet':r=Sim.pet(s,now);break;
- case 'poke':r=Sim.poke(s,now);break;
- case 'use':if(typeof act.item!=='string'||!['feed','wear','give','shelf','bed','play'].includes(act.action))throw Error('Invalid item action.');r=Sim.useItem(s,act.item,act.action,now);break;
- case 'rename':if(typeof act.item!=='string'||typeof act.name!=='string'||act.name.length>36)throw Error('Invalid nickname.');Sim.rename(s,act.item,act.name);r=true;break;
- case 'depart':if(!Sim.SKILLS.includes(act.skill)||(act.passenger!==null&&typeof act.passenger!=='string')||(act.route!==undefined&&!Sim.routeInfo(act.route)))throw Error('Invalid trip.');r=Sim.startTrip(s,now,act.skill,act.passenger,Math.random,act.route||'garden-gate');break;
- case 'learn_perk':if(typeof act.perk!=='string'||!Sim.PERKS.some(p=>p.id===act.perk))throw Error('Invalid perk.');r=Sim.learnPerk(s,act.perk,now);break;
- case 'recall':r=Sim.settleTrip(s,now);break;
- case 'setting':if(!['motion','haptics','sound'].includes(act.setting)||typeof act.value!=='boolean')throw Error('Invalid setting.');s.settings[act.setting]=act.value;r=true;break;
- case 'tab':if(!['Hoot','Adventures','Collection','Journal'].includes(act.tab))throw Error('Invalid tab.');s.lastTab=act.tab;r=true;break;
- case 'collection':if(!['Owned','All designs','Badges'].includes(act.collection))throw Error('Invalid collection.');s.lastCollection=act.collection;r=true;break;
- case 'pin':if(!['item','badge'].includes(act.pin_kind)||typeof act.pin_id!=='string')throw Error('Invalid pin.');r=Sim.togglePin(s,act.pin_kind,act.pin_id);break;
- case 'save_outfit':if(typeof act.name!=='string'||!act.name.trim()||act.name.length>36)throw Error('Invalid outfit name.');r=Sim.saveOutfit(s,act.name);break;
- case 'apply_outfit':if(typeof act.outfit!=='string')throw Error('Invalid outfit ID.');r=Sim.applyOutfit(s,act.outfit,now);break;
- case 'delete_outfit':if(typeof act.outfit!=='string')throw Error('Invalid outfit ID.');r=Sim.deleteOutfit(s,act.outfit);break;
- case 'exchange':if(typeof act.item!=='string')throw Error('Invalid item ID.');r=Sim.exchangeItem(s,act.item,now);break;
- case 'edit_journal':if(typeof act.journal!=='string'||typeof act.note!=='string'||act.note.length>500)throw Error('Invalid journal note.');r=Sim.editJournalNote(s,act.journal,act.note);break;
- case 'delete_journal':if(typeof act.journal!=='string')throw Error('Invalid journal ID.');s.journal=s.journal.filter(e=>e.id!==act.journal);r=true;break;
  case 'chat_switch':if(typeof act.value!=='boolean')throw Error('Invalid chat setting.');s.chatEnabled=act.value;r=true;break;
  case 'undo_reward':{const event=s.chatEvents.find(e=>e.id===act.event_id);if(!event||event.undone){r=false;break;}event.undone=true;s.totalXP=Math.max(0,s.totalXP-event.xp);if(event.practice&&Sim.SKILLS.includes(event.practice))s.skills[event.practice]=Math.max(1,s.skills[event.practice]-1);s.interests[event.interest]=Math.max(1,s.interests[event.interest]-event.interestDelta);if(event.type==='sincere_praise'){s.happiness=Math.max(0,s.happiness-event.happyDelta);s.affection=Math.max(0,s.affection-event.affectionDelta);}s.journal=s.journal.filter(e=>e.rewardEvent!==event.id);r=true;break;}
  default:throw Error('Unknown action.');
  }
- s.actionReceipts.push({id:act.id,kind:act.kind,result:r??null});if(s.actionReceipts.length>200)s.actionReceipts.splice(0,s.actionReceipts.length-200);return r??null;
+ return r;
 }
 function reward(s,args,now){
  if(!keys(args,['event_id','event_type','milestone_id','category'])||!ID.test(args.event_id||'')||!Object.hasOwn(AWARDS,args.event_type)||!ID.test(args.milestone_id||'')||(args.category!==undefined&&!Object.hasOwn(WORK_CATEGORIES,args.category)))throw Error('Invalid reward event. Use opaque stable IDs and a fixed type.');
@@ -124,7 +106,7 @@ export function makeWeatherReader(fetcher=fetch){
 }
 export function createWorker(assets={},clock=Date.now,fetcher=fetch){
  const readWeather=makeWeatherReader(fetcher);
- return {async fetch(request,env){
+ return {readPublicWeather:(env,time=clock())=>readWeather(env,time),async fetch(request,env){
   const url=new URL(request.url),owner=request.headers.get('oai-authenticated-user-id'),time=clock();
   const path=url.pathname;
   if(path==='/mcp'&&request.method==='POST'){
@@ -147,7 +129,7 @@ export function createWorker(assets={},clock=Date.now,fetcher=fetch){
    try{
     if(path==='/api/save'&&request.method==='GET')return json(await update(env.DB,owner,()=>null,time));
     if(path==='/api/save/initialize'&&request.method==='POST'){const body=await parse(request);if(!keys(body,['local'])||!Object.hasOwn(body,'local'))return error('Invalid activation request.');return json(await initialize(env.DB,owner,body.local,time))}
-    if(path==='/api/action'&&request.method==='POST'){const act=await parse(request);const result=await update(env.DB,owner,s=>applyAction(s,act,time),time);return json(result,result.exists?200:409)}
+    if(path==='/api/action'&&request.method==='POST'){const act=await parse(request);const result=await update(env.DB,owner,s=>Actions.applyGameAction(s,act,time,{extension:applyCloudOnly}),time);return json(result,result.exists?200:409)}
    }catch(e){return error(e.message,400)}
    return error('Not found.',404);
   }
