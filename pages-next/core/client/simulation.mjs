@@ -209,6 +209,8 @@ export const HOME_DESIGNS=Object.freeze([
  {id:'watering-can',name:'Daisy Watering Can',level:5,areas:['garden','greenhouse'],kind:'furniture',art:6,description:'A painted green can with a brass spout.'},
  {id:'seed-tray',name:'Brass Seed Tray',level:11,areas:['greenhouse'],kind:'furniture',art:14,description:'A tiny compartmented tray for seeds.'},
  {id:'daisy-planter',name:'Cream Daisy Planter',level:9,areas:['attic','garden','greenhouse'],kind:'furniture',art:15,description:'A hand-painted ceramic pot of daisies.'},
+ {id:'fiddle-leaf-fig',name:'Fiddle Leaf Fig',level:6,areas:['attic','greenhouse'],kind:'furniture',art:16,description:'Broad violin-shaped leaves in a warm terracotta pot, a lovely cottage houseplant.'},
+ {id:'monstera',name:'Monstera',level:8,areas:['attic','greenhouse'],kind:'furniture',art:17,description:'A lush Swiss-cheese plant with glossy split leaves and a woven planter.'},
  {id:'lavender',name:'English Lavender',level:5,areas:['garden','greenhouse'],kind:'plant',art:10,hours:2,description:'A fragrant spray of purple flowers.'},
  {id:'cottage-rose',name:'Cottage Rose',level:8,areas:['garden','greenhouse'],kind:'plant',art:11,hours:6,description:'Deep red blooms for the little garden.'},
  {id:'alpine-strawberry',name:'Alpine Strawberry',level:10,areas:['garden','greenhouse'],kind:'plant',art:12,hours:4,description:'Tiny red berries to enjoy looking at (decorative, not bag fruit).'},

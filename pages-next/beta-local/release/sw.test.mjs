@@ -50,3 +50,11 @@ test('new wildlife poses and adventure postcards are available offline',async()=
 });
 
 test('compact query uses the same offline shell and no extra store',async()=>{const x=await sandbox();await x.event('install');await x.event('activate');const r=await x.event('fetch',{request:{method:'GET',url:x.scope+'?view=mini',mode:'navigate'}});assert.equal(r.status,200);assert.match(await r.text(),/id="full-view" hidden/);});
+
+test('polished wizard hats, icons and houseplants load from the exact offline cache',async()=>{
+ const x=await sandbox();await x.event('install');await x.event('activate');
+ for(const path of ['assets/m5-polish-wear-and-ui.webp','assets/m5-polish-route-and-skill.webp','assets/m5-polish-interests.webp']){
+  const r=await x.event('fetch',{request:{method:'GET',url:x.scope+path}});assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),await readFile(resolve(dir,path)));
+ }
+ const corrupt=await sandbox({corrupt:'assets/m5-polish-wear-and-ui.webp'});await assert.rejects(corrupt.event('install'),/Mixed or corrupt update/);assert.ok(corrupt.cached.has(corrupt.old));
+});

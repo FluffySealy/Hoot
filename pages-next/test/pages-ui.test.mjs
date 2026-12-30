@@ -9,6 +9,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {createGateway,hash} from '../worker/gateway.mjs';
 import {createWorker} from '../core/worker/index.mjs';
 import {initial,validateSave} from '../core/client/simulation.mjs';
+import {ITEM_ART_FILES} from '../frontend-reviewed/item-art.mjs';
 const require=createRequire(import.meta.url);
 let chromium;try{({chromium}=require('playwright'))}catch{}
 const browserPath=process.env.CHROMIUM_PATH||chromium?.executablePath();
@@ -44,7 +45,7 @@ test('actual Pages UI: anonymous gate, one-time pairing, all protected art, clou
    try{
     const req=route.request(),url=new URL(req.url());
     if(url.origin===ORIGIN){
-     const name=url.pathname==='/Hoot/'?'index.html':url.pathname.slice('/Hoot/'.length);if(!/^[a-zA-Z0-9_.-]+$/.test(name)&&!/^assets\/(sfx-bank\.mp3|m4-(wear-refresh-[123]|toy-refresh|fruit-refresh)\.webp|m5-(home-studio|wildlife-friends|adventure-postcards)\.webp)$/.test(name))return route.abort();
+     const name=url.pathname==='/Hoot/'?'index.html':url.pathname.slice('/Hoot/'.length);if(!/^[a-zA-Z0-9_.-]+$/.test(name)&&!(name==='assets/sfx-bank.mp3'||(name.startsWith('assets/')&&Object.hasOwn(ITEM_ART_FILES,name.slice(7)))))return route.abort();
      const content=readFileSync(new URL('../dist/'+name,import.meta.url));const type=name.endsWith('.mjs')?'text/javascript':name.endsWith('.css')?'text/css':name.endsWith('.mp3')?'audio/mpeg':name.endsWith('.webp')?'image/webp':'text/html';return route.fulfill({status:200,contentType:type,body:content});
     }
     if(url.origin===BACKEND){
