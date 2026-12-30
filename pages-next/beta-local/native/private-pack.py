@@ -27,7 +27,7 @@ with zipfile.ZipFile(src) as z:
     validate(new,lambda p:(bundle/p).read_bytes(),private,'owner-private')
     assert (old['commit'],old['version'])==(new['commit'],new['version']),'Source/version mismatch'
     config=json.loads(z.read('assets/capacitor.config.json'))
-    assert config['appId']=='com.hoot.localbeta' and config['server']['hostname']=='localhost' and not config['server'].get('url') and not config['server'].get('allowNavigation')
+    assert config['appId']=='com.hoot.developerbeta' and config['server']['hostname']=='localhost' and not config['server'].get('url') and not config['server'].get('allowNavigation')
     with zipfile.ZipFile(out,'w',compression=zipfile.ZIP_DEFLATED) as w:
         for info in z.infolist():
             if not info.filename.startswith(prefix):w.writestr(info,z.read(info))

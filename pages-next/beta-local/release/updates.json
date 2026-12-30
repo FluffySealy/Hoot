@@ -10,5 +10,6 @@
     "sha256": "962323972336d26edb78eb688a3719a854a5a170e03537a8c7e573d537a6f7a6"
   },
   "publicAndroid": null,
-  "ios": null
+  "ios": null,
+  "developerAndroid": null
 }
