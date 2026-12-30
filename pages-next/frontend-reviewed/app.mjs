@@ -12,7 +12,11 @@ $('bag-btn').innerHTML=uiIcon('bag')+'<span>Bag</span>';
 $('reward-dismiss').innerHTML='<span>Lovely!</span>'+uiIcon('heart');
 const el={decor:$('home-decor'),visitor:$('wildlife-visitor'),home:$('home'),scene:$('scene'),owl:$('owl'),img:$('owl-img'),hat:$('hat'),companion:$('companion'),postcard:$('postcard'),time:$('postcard-time'),speech:$('speech'),effects:$('effects'),sheet:$('sheet'),scrim:$('scrim'),title:$('sheet-title'),kicker:$('sheet-kicker'),tabs:$('tabs'),panel:$('panel'),controls:$('controls'),toast:$('toast'),ghost:$('drag-ghost')};
 const wardrobeNodes={sprite:el.img,head:$('wear-head'),body:$('wear-body'),neck:$('wear-neck'),face:$('wear-face'),back:$('wear-back'),pin:$('wear-pin'),feet:$('wear-feet'),hat:el.hat,strap:$('wear-strap'),faceBase:$('wear-face-base'),foreground:[$('wear-foreground-a'),$('wear-foreground-b')]};
-const dressFrame=(row,col)=>dressWardrobeFrame(wardrobeNodes,row,col);
+let wholeFern=false;
+const dressFrame=(row,col)=>{
+ if(wholeFern){el.img.style.clipPath='';for(const node of [...wardrobeNodes.foreground,wardrobeNodes.faceBase,wardrobeNodes.strap])node.hidden=true;return}
+ dressWardrobeFrame(wardrobeNodes,row,col);
+};
 const animation=createAnimation(el.img,()=>performance.now(),dressFrame);
 wardrobeNodes.faceBase.style.setProperty('--fit-face-patch',SPECTACLE_PATCH_IMAGE);
 const platform=createPlatform(),transport=platform.transport;
@@ -239,7 +243,12 @@ async function loadWeather(){
 }
 function renderScene(){
  if(!s)return;renderWorld();const month=londonParts(now()).month;el.scene.dataset.season=month>=3&&month<=5?'spring':month>=6&&month<=8?'summer':month>=9&&month<=11?'autumn':'winter';const sleeping=asleep(s,now());el.home.classList.toggle('reduced',!s.settings.motion);el.scene.classList.toggle('sleeping',sleeping);el.owl.classList.toggle('sleep',sleeping);el.owl.classList.toggle('away',!!s.trip);el.owl.tabIndex=s.trip?-1:0;el.owl.setAttribute('aria-label',sleeping?'Hoot is asleep. Tap gently to wake him.':'Hoot is '+mood()+'. Tap for mood; stroke or draw a circle to pet.');el.postcard.hidden=!s.trip;if(s.trip){const night=londonParts(now()).minute>=1350||londonParts(now()).minute<420;const art=$('postcard-image'),key=s.trip.route+night;if(art&&art.dataset.key!==key){art.dataset.key=key;art.innerHTML=postcardArt(routeInfo(s.trip.route),night)}}
- const hat=shownOutfit('hat'),seasonHat=hat&&(atlasCell(hat.itemId)?.sheet==='wear'||!!detailedArt(hat.itemId,true)||!!info(hat).shape);el.owl.classList.toggle('dressed',!!hat&&!seasonHat&&info(hat).kind==='hat');if(hat)el.hat.style.setProperty('--hat-color',info(hat).color||'#78945c');gearNode('wear-head',seasonHat?hat:null);for(const k of OUTFIT_SLOTS.filter(k=>k!=='hat'))gearNode('wear-'+k,shownOutfit(k));
+ const hat=shownOutfit('hat'),seasonHat=hat&&(atlasCell(hat.itemId)?.sheet==='wear'||!!detailedArt(hat.itemId,true)||!!info(hat).shape);el.owl.classList.toggle('dressed',!!hat&&!seasonHat&&info(hat).kind==='hat');if(hat)el.hat.style.setProperty('--hat-color',info(hat).color||'#78945c');// A complete authored outfit is a single synchronized character cel, not a collection
+ // of floating textures. Only this exact look is eligible for the trial.
+ wholeFern=hat?.itemId==='fern-beanie'&&shownOutfit('body')?.itemId==='fern-cardigan'&&shownOutfit('feet')?.itemId==='fern-wellies'&&OUTFIT_SLOTS.filter(k=>!['hat','body','feet'].includes(k)).every(k=>!shownOutfit(k));
+ el.img.classList.toggle('whole-fern',wholeFern);
+ el.img.setAttribute('aria-label',wholeFern?'Hoot in his knitted Fern outfit':'Hoot’s original sprite');
+ gearNode('wear-head',!wholeFern&&seasonHat?hat:null);for(const k of OUTFIT_SLOTS.filter(k=>k!=='hat'))gearNode('wear-'+k,wholeFern?null:shownOutfit(k));
  if(s.trip){clearPlush();clearReaction()}if(sleeping&&ambientPlush)clearPlush();
  const companion=sleeping?plushCandidate(true):item(ambientPlush||s.companion);
  const desiredMotion=s.trip?'':sleeping&&companion?'sleep-cuddle':ambientMotion;

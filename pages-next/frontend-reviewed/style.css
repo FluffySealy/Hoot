@@ -351,3 +351,6 @@
 
 /* Purpose-drawn worn pixels share Hoot's original frame coordinate space. */
 .owl-body .wear-layer.native-wear{background-image:var(--worn-image);background-size:var(--worn-size);background-position:var(--worn-pos);background-repeat:no-repeat;image-rendering:pixelated;aspect-ratio:auto;will-change:background-position}
+
+/* One complete character cel. Hat, body and boots cannot move independently. */
+.owl-body #owl-img.whole-fern{top:-30.769230769%;bottom:0;left:0;right:0;background-image:url("assets/m5-fern-complete.webp");background-size:800% 900%;image-rendering:pixelated;clip-path:none}
