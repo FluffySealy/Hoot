@@ -89,7 +89,7 @@ test('reviewed renderer puts wardrobe and foreground masks in the same original 
  const app=readFileSync(new URL('../frontend-reviewed/app.mjs',import.meta.url),'utf8');
  assert.match(html,/class="owl-body".*id="owl-img".*id="wear-head".*id="wear-foreground-a".*id="wear-foreground-b"/s);
  assert.match(app,/createAnimation\(el.img,\(\)=>performance.now\(\),dressFrame\)/);
- assert.match(app,/for\(const k of \['head','body','neck','face','back','pin','feet'\]\)gearNode\('wear-'\+k,null\)/);assert.match(app,/wholeFern=hat\?\.itemId==='fern-beanie'/);
+ assert.match(app,/for\(const k of \['head','body','neck','face','back','pin','feet'\]\)gearNode\('wear-'\+k,null\)/);assert.match(app,/const version=wornTheme\(s\)/);assert.match(app,/classList.toggle\('whole-outfit'/);assert.doesNotMatch(app,/preview-fern|try-outfit/);
  assert.match(app,/dressFrame\(\.\.\.\(el.img.dataset.frame/);
  assert.match(app,/rig-boot-left/);
  assert.match(css,/\.owl-body #wear-back\{z-index:5\}/);assert.match(css,/\.owl-body \.wear-face-base\{[^}]*z-index:7/);assert.match(html,/id="wear-strap"/);assert.match(html,/id="wear-face-base"/);

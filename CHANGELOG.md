@@ -162,3 +162,13 @@ M5 daily quests/login reward rituals, reward receipt popup, feather particles, h
 - Replaced the held-pose Fern atlas with 57 distinct full-character cels, registered to exact original face/ground landmarks at every frame. All 57 occupied cells have the same original sole contact; no neighbouring-cell fragments or sprite edge clipping. Original bare owl and existing animation clock remain unchanged.
 - Classic and Fern now have their own animated character versions in Bag/wardrobe, with a two-minute preview and complete-set equip when all three Fern pieces are owned. Unsupported garment combinations remain collectible but are shown as the Classic sprite until their version is authored. No save-schema, progression, inventory or backend changes.
 - Automated checks confirmed preview is read-only, full-set equip and Classic selection preserve possessions, cloud action parity and offline save behavior. Tested actual standalone cottage Bag → Preview → stroke at runtime: complete sprite uses the new atlas and all old garment nodes are hidden.
+
+## M5 wardrobe follow-up — Complete theme versions and smart Bag
+- All existing clothing item IDs are mapped to one of fourteen themed whole-character outfits. Any one matching keepsake unlocks its theme. The original owl is always available, and collecting additional pieces still counts towards the catalogue. Existing possessions and saved selections remain intact.
+- No unearned outfit preview. Wear an unlocked outfit from its item details or Collection → Wardrobe; the Bag no longer contains a wardrobe panel.
+- The Bag supports category counts, compact design stacks, quantities, search, four sort modes and individual-copy selection. Named/pinned/active/favourite keepsakes remain separate. The actual Pages controller was tested with a synthetic 80-copy inventory; the local browser verified one Fern item unlocks its complete sprite, no overlays, and outfit remains selected after reload.
+
+### 0.5.0-beta.17 — Complete themed wardrobe and scalable Bag
+- Classic plus fourteen unlockable, fully animated character designs. 798 dressed cels across the fourteen themes, plus the original 57-frame Classic. Each outfit uses a complete character atlas, not runtime garment overlays.
+- All 70 existing wearable designs are kept as collectibles. Obtaining any one piece unlocks the matching theme, including the Fern monocle; no outfit preview or reward bypass. Wardrobe belongs to Collection, separate from the item-only Bag.
+- Bag categories, search, sort, and expandable stacks group interchangeable duplicate items while preserving individual named, protected, equipped, and favourite instances.
