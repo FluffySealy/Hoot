@@ -1,13 +1,19 @@
-# Project Hoot
+# Hoot 🦉
 
-A mobile-first, persistent digital companion project.
+A persistent, mobile-first digital owl companion. One game, two save modes.
 
-This public repository contains code and synthetic fixtures only. The private home, actual saves, conversation history, character artwork and credentials are not included.
+| Open | What it does |
+|---|---|
+| [Cloud Hoot on GitHub Pages](https://fluffysealy.github.io/Hoot/) | Owner-authenticated shared cloud home and ChatGPT integration |
+| [Hoot Offline Home](https://hoot-offline-home.humanelatch6.chatgpt.site/) | Account-free standalone game; install from Safari/browser, independent local save |
 
-## Current milestone: integration lab
+Android beta uses the same standalone game as a signed APK. Apple uses the Safari PWA initially; native iOS build work is separate from paid distribution.
 
-The lab checks whether completing a task or receiving praise can produce precisely one reward event. It uses an isolated synthetic save, a fixed two-event XP model, and a transactional, owner-scoped event ledger. Run `node test.mjs` with Node.js 22+. The SQLite migration is `schema.sql`.
+## Project documentation
+- [ARCHITECTURE.md](ARCHITECTURE.md) — live versions, source map, save boundaries and simplification plan.
+- [DECISIONS.md](DECISIONS.md) — durable architecture and product decisions.
+- [CHANGELOG.md](CHANGELOG.md) — delivered features, build status and future scope.
+- [Current implementation](pages-next/README.md) — technical release/verification history and tests.
+- [Standalone beta and distribution](pages-next/beta-local/README.md).
 
-The prototype is designed for an owner-authenticated Site runtime which supplies trusted identity headers. Do not expose this Worker directly to the internet without verified authentication and server-controlled identity. No actual pet-save data is connected. No direct public deployment is configured.
-
-Future milestones: renderer-independent simulation, a 2D home, accessible interactions, real-time adventures, inventory and owner-controlled persistence.
+Current feature source is under `pages-next/`. Root lab files and `home/` are historical synthetic prototypes, not the active deploy target. Run shared Node 24+ tests from `pages-next/`. GitHub Actions has separate gated stable Pages, Worker and beta CI workflows. The original private home uses the same real cloud save as Pages; the account-free local game never accesses that save. This public repo contains reviewed code, tests and release metadata, never user saves, conversation data, API or signing keys.

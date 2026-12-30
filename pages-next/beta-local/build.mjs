@@ -16,7 +16,8 @@ const assets=['cottage-detail.webp','garden-detail.webp','greenhouse-detail.webp
 const src='frontend-reviewed';
 await rm(target,{recursive:true,force:true});await mkdir(target,{recursive:true});await mkdir(join(target,'assets'),{recursive:true});
 for(const name of assets)await cp(join(resolve(dir),name),join(target,'assets',name));
-for(const name of ['simulation.mjs','world.mjs','hoot-motion.mjs','style.css'])await cp(join(src,name),join(target,name));
+if(!(await readFile('core/client/simulation.mjs')).equals(await readFile(join(src,'simulation.mjs'))))throw Error('Reviewed simulation drift from canonical core.');
+for(const name of ['simulation.mjs','world.mjs','hoot-motion.mjs','style.css'])await cp(name==='simulation.mjs'?'core/client/simulation.mjs':join(src,name),join(target,name));
 await cp('beta-local/local-game.mjs',join(target,'local-game.mjs'));
 const worker=await readFile('core/worker/index.mjs','utf8');
 const reducer=worker.slice(worker.indexOf('function applyAction('),worker.indexOf('function reward('));

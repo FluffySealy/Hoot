@@ -29,3 +29,6 @@ M7+: Helio Strap/Web Bluetooth/native companion optional and permissioned, curre
 
 ## Working agreement
 After each meaningful change: update changelog and relevant ADR with date/status, add clear test/build evidence and link exact release. Review previous decisions before changing architecture; supersede explicitly. For an unknown, mark pending rather than claim done. Keep the detailed private planning package separately.
+
+## ADR-009 — Refactor in-place by boundaries, not a big rewrite (accepted technical recommendation)
+2026-12-30 · M4.5 review. Canonical simulation is now checked for equality and used by both web builders. The active release targets and legacy labs are explicitly documented. Before M5, extract the pure action reducer and turn the renderer's marker replacements into explicit injected adapters; this reduces divergence without changing the live save or splitting the repo. Keep migration artifacts and active D1 identity intact. No destructive directory move or database migration as part of this review.
