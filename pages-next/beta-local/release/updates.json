@@ -2,12 +2,12 @@
   "schema": 1,
   "channel": "beta",
   "ownerAndroid": {
-    "version": "0.4.5-beta.2",
+    "version": "0.4.5-beta.4",
     "appId": "com.hoot.localbeta",
     "delivery": "private-owner",
-    "commit": "8f389e81bdda6d7cd9de1f8e6cf7b4ed6dfeded7",
+    "commit": "212b3fff5febb059dd8151c9b89f7a040e03e422",
     "saveSchema": 1,
-    "sha256": "b99ccd3dd94c6fbbb1d6a0397a191c767d2a332cf19c070afa5d20a09dbbecee"
+    "sha256": "962323972336d26edb78eb688a3719a854a5a170e03537a8c7e573d537a6f7a6"
   },
   "publicAndroid": null,
   "ios": null
