@@ -353,7 +353,40 @@
 .owl-body .wear-layer.native-wear{background-image:var(--worn-image);background-size:var(--worn-size);background-position:var(--worn-pos);background-repeat:no-repeat;image-rendering:pixelated;aspect-ratio:auto;will-change:background-position}
 
 /* One complete character cel. Hat, body and boots cannot move independently. */
-.owl-body #owl-img.whole-fern{top:-30.769230769%;bottom:0;left:0;right:0;background-image:url("assets/m5-fern-complete.webp");background-size:800% 900%;image-rendering:pixelated;clip-path:none}
+.owl-body #owl-img.whole-outfit{top:-30.769230769%;bottom:0;left:0;right:0;background-image:var(--outfit-atlas);background-size:800% 900%;image-rendering:pixelated;clip-path:none}
 
 /* Whole-character wardrobe selector: the miniatures use the same live atlas. */
-.outfit-versions{display:grid;gap:8px}.outfit-version{display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px;align-items:center;border:1px solid #84694c;background:#34291f;border-radius:12px;padding:8px}.outfit-version>div{display:flex;flex-direction:column;align-items:flex-start;gap:5px}.outfit-version small{font-size:.72rem;color:#d4c1a0}.outfit-minisprite{display:block;width:64px;height:91px;background-position:0 0;background-size:800% 900%;background-repeat:no-repeat;image-rendering:pixelated}.outfit-minisprite.classic{height:69px;background-image:var(--hoot-atlas,none)}.outfit-minisprite.fern{background-image:url("assets/m5-fern-complete.webp")}
+.outfit-versions{display:grid;gap:8px}.outfit-version{display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px;align-items:center;border:1px solid #84694c;background:#34291f;border-radius:12px;padding:8px}.outfit-version>div{display:flex;flex-direction:column;align-items:flex-start;gap:5px}.outfit-version small{font-size:.72rem;color:#d4c1a0}.outfit-minisprite{display:block;width:64px;height:91px;background-position:0 0;background-size:800% 900%;background-repeat:no-repeat;image-rendering:pixelated}.outfit-minisprite.classic{height:69px;background-image:var(--hoot-atlas,none)}.outfit-minisprite.themed{background-image:var(--outfit-atlas)}
+
+.locked-outfits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.locked-outfit{display:flex;align-items:center;gap:8px;color:#e0caaa;background:#332a22;border:1px solid #705b46;border-radius:8px;padding:6px}.locked-outfit .polish-icon{width:28px;height:28px}.locked-outfit strong{display:block;font-size:.85rem}.locked-outfit small{display:block;font-size:.68rem;color:#ab987c}.wardrobe h3{margin:14px 0 7px;font-size:1rem}
+@media(max-width:360px){.locked-outfits{grid-template-columns:1fr}}
+
+/* Bag lists scale without sacrificing actual item artwork or individual copies. */
+.bag-heading>strong{display:block;font-size:1rem;color:#f2deb6}
+.bag-heading .intro{margin:5px 0 10px}
+.bag-tools{border:1px solid #775b43;background:#31271e;border-radius:12px;padding:8px 10px}
+.bag-tools .field{margin:2px 0 5px;font-size:.74rem}
+.bag-tools .field input,.bag-tools .field select{margin-top:3px;padding:8px 9px;min-height:40px;font-size:.8rem}
+.bag-tool-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.bag-tools .field select{min-width:0}
+.panel .bag-result-count{font-size:.74rem;margin:9px 0 5px}
+.bag-section h2{display:flex;justify-content:space-between;align-items:center;font-size:1rem;margin:11px 0 7px;border-bottom:1px solid #64503a;padding-bottom:5px}
+.bag-section h2 small{font:600 .72rem ui-rounded,"Trebuchet MS",sans-serif;color:#d8c19d}
+.bag-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:6px}
+.bag-card.item-card[data-item]{min-height:61px;padding:7px 8px;gap:6px;border-radius:9px;touch-action:pan-y;align-items:center}
+.bag-card .icon{width:44px;height:44px;min-width:44px;display:grid;place-items:center;font-size:1.6rem}
+.bag-card .icon .sprite-wrapper,.bag-card .icon .item-atlas,.bag-card .icon .detail-sprite{max-width:44px;max-height:44px}
+.bag-card .details{flex:1}
+.bag-card .details strong{font-size:.83rem;overflow-wrap:anywhere}
+.bag-card small{font-size:.67rem;margin-top:3px}
+.bag-qty{font-weight:800;font-size:.72rem;background:#52412d;color:#f1d7a6;padding:3px 5px;border:1px solid #836646;border-radius:5px;white-space:nowrap}
+.bag-drag{display:grid;place-items:center;align-self:stretch;min-width:34px;min-height:43px;touch-action:none;cursor:grab;border-left:1px solid #614d39;font-size:1.45rem;color:#b9a28a}
+.bag-drag:active{cursor:grabbing;background:#5d4a34}
+.bag-card.bag-selected{outline:2px solid #f0d1a1;outline-offset:-2px;background:#493a2a}
+.bag-selection{margin:12px 0 9px;padding:8px;border:1px solid #9b7955;border-radius:12px;background:#31271e}
+.bag-selection-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.bag-selection-head small{font-weight:800;letter-spacing:.08em;color:#e0bf8b;font-size:.65rem}
+.bag-selection-head .subtle{min-height:34px;padding:6px 9px;font-size:.75rem}
+.bag-selection .detail{margin-top:6px;border:0}
+.bag-copy-select{margin:5px 0}
+.bag-copy-select select{padding:8px}

@@ -6,7 +6,7 @@ import {SFX_BANK_SHA256,SFX_FIXTURE_SHA256} from '../frontend-reviewed/sfx-cues.
 import {writeManifest} from '../beta-local/release/manifest.mjs';
 import {renderShell} from './render-shell.mjs';
 // A deliberate publishing gate. Do not deploy the scaffold or stale v0.1.
-const required=['index.html','app.mjs','style.css','simulation.mjs','hoot-motion.mjs','world.mjs','browser-export.mjs','music.mjs','sfx.mjs','sfx-cues.mjs','item-art.mjs'];
+const required=['index.html','app.mjs','style.css','simulation.mjs','hoot-motion.mjs','world.mjs','browser-export.mjs','music.mjs','sfx.mjs','sfx-cues.mjs','item-art.mjs','outfit-versions.mjs','bag-view.mjs'];
 const source='frontend-reviewed';
 const origin=process.env.HOOT_API_ORIGIN;
 if(process.env.HOOT_PAGES_RELEASE_APPROVED!=='yes')throw Error('Production Pages release has not been approved.');
