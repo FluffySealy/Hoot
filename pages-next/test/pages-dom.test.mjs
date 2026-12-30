@@ -128,10 +128,12 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   const beforePreview=JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
   dom.el('bag-btn').onclick();assert.match(dom.el('panel').innerHTML,/Preview the Fern outfit/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'preview-fern'}})}});
-  assert.match(dom.el('wear-head').style['--worn-image'],/m5-rich-worn-fern-beanie.webp/);
+  assert.match(dom.el('owl-img').attributes['aria-label'],/knitted Fern outfit/);
+  for(const slot of ['head','body','feet','face','back','neck','pin'])assert.equal(dom.el('wear-'+slot).hidden,true);
+  assert.equal(dom.el('owl-img').style.clipPath,'');
   assert.equal(dom.el('wear-face-base').hidden,true);
   assert.deepEqual(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json),beforePreview);
-  dom.el('bag-btn').onclick();assert.match(dom.el('wear-head').innerHTML,/m5-polish-wear-and-ui.webp/);dom.el('close-sheet').onclick();
+  dom.el('bag-btn').onclick();assert.match(dom.el('owl-img').attributes['aria-label'],/original sprite/);assert.match(dom.el('wear-head').innerHTML,/m5-polish-wear-and-ui.webp/);dom.el('close-sheet').onclick();
 
   const f=wildlifeVisitor(state,'garden',now);assert.equal(dom.el('wildlife-visitor').dataset.visitor,f.id);
   assert.match(dom.el('wildlife-visitor').innerHTML,/m5-wildlife-friends.webp/);

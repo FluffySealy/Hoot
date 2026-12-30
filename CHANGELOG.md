@@ -153,3 +153,7 @@ M5 daily quests/login reward rituals, reward receipt popup, feather particles, h
 - A fully dressed Fern outfit concept was approved; the separate worn beanie, cardigan and wellies use that fitted garment artwork, not inventory icons. 171 pose-specific garment cells retain their rich material and stitching, fitted to the original owl and dedicated side-view artwork.
 - Temporary “Preview the Fern outfit” in Bag → wardrobe lets the owner try the three garments together, even if not yet collected. It does not alter XP, ownership, outfit, or save; closes automatically or when reopening a menu.
 - Other wardrobe pieces retain their current visuals until the art direction is applied and reviewed. The original bare owl, progression and all collectible art remain unchanged.
+
+## 2026-12-30 — M5 beta.15 complete Fern character pilot
+- Replaced the exact Fern beanie/cardigan/wellies combination and temporary fitting-room preview with complete character cels. Neutral cel uses the approved full outfit, with authored action poses and a fixed-frame blink. The original bare character, catalogue art and save format remain unchanged.
+- Synthetic paired-account tests cover entering and exiting the fitting room, unchanged preview save, and hiding garment layers. Tested actual local home preview and stroke reaction; broader combination redesign and native package are held pending owner feedback.
