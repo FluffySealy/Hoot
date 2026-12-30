@@ -112,9 +112,9 @@ export function openDaily(s,now){
  const plan=planForDay(s,day),history=priorLoginHistory(s);
  s.daily={day,plan,loginClaimed:false,loginDays:s.daily?.loginDays||0,loginHistory:history,counts:Object.fromEntries(plan.map(id=>[id,0]))};return true;
 }
-function addReceipt(s,{id,type,ref,xp:amount=0,items=[],skill=null,points=0,full=null,areas},now){
+function addReceipt(s,{id,type,ref,xp:amount=0,items=[],skill=null,points=0,full=null,areas,fromLevel},now){
  s.rewardReceipts??=[];if(s.rewardReceipts.some(r=>r.id===id))return;
- s.rewardReceipts.push({id,type,ref,xp:amount,items,skill,points,full,at:iso(now),acknowledged:false,...(areas?{areas}:{} )});
+ s.rewardReceipts.push({id,type,ref,xp:amount,items,skill,points,full,at:iso(now),acknowledged:false,...(areas?{areas}:{} ),...(fromLevel!==undefined?{fromLevel}:{} )});
  if(s.rewardReceipts.length>64){
   const drop=s.rewardReceipts.findIndex(r=>r.acknowledged);s.rewardReceipts.splice(drop<0?0:drop,1);
  }
@@ -151,7 +151,7 @@ export function progressSnapshot(s){
 export function recordGrowth(s,before,now){
  const level=profileLevel(s).level;if(s.totalXP<=before.xp||level<=before.level)return;
  const areas=(s.unlockedAreas||[]).filter(id=>!before.areas.includes(id));
- addReceipt(s,{id:'growth:level-'+level,type:'growth',ref:String(level),areas},now);
+ addReceipt(s,{id:'growth:level-'+level,type:'growth',ref:String(level),areas,fromLevel:before.level},now);
 }
 function validateDailyRewards(s){
  if(s.daily!==undefined&&s.daily!==null){
@@ -168,7 +168,7 @@ function validateDailyRewards(s){
   if(r.type==='quest'){if(!q||!isDay(day)||r.id!=='quest:'+day+':'+q.id||r.xp!==q.xp||r.items.length||r.skill!==null||r.points||r.full!==null)throw Error('Invalid quest receipt')}
   else if(r.type==='login'){if(!isDay(r.ref)||r.id!=='login:'+r.ref||r.xp!==DAILY_LOGIN_XP||r.items.join()!=='apple'||r.skill!==null||r.points||r.full!==null)throw Error('Invalid login receipt')}
   else if(r.type==='badge'){if(!BADGES.some(b=>b[0]===r.ref)||r.id!=='badge:'+r.ref||r.xp||r.items.length||r.skill!==null||r.points||r.full!==null)throw Error('Invalid badge receipt')}
-  else if(r.type==='growth'){const l=Number(r.ref);if(!Number.isSafeInteger(l)||l<2||l>10000||r.id!=='growth:level-'+l||r.xp||r.items.length||r.skill!==null||r.points||r.full!==null||!Array.isArray(r.areas)||new Set(r.areas).size!==r.areas.length||r.areas.some(id=>!Object.hasOwn(AREA_LEVELS,id)||AREA_LEVELS[id]>l))throw Error('Invalid level receipt')}
+  else if(r.type==='growth'){const l=Number(r.ref);if(!Number.isSafeInteger(l)||l<2||l>10000||r.id!=='growth:level-'+l||(r.fromLevel!==undefined&&(!Number.isSafeInteger(r.fromLevel)||r.fromLevel<1||r.fromLevel>=l))||r.xp||r.items.length||r.skill!==null||r.points||r.full!==null||!Array.isArray(r.areas)||new Set(r.areas).size!==r.areas.length||r.areas.some(id=>!Object.hasOwn(AREA_LEVELS,id)||AREA_LEVELS[id]>l))throw Error('Invalid level receipt')}
   else if(r.type==='adventure'){if(!routeInfo(r.ref)||!/^trip:trip-\d+$/.test(r.id)||typeof r.full!=='boolean'||r.full!==(r.skill!==null)||(!r.full&&r.points!==0)||(r.full&&r.points<1))throw Error('Invalid adventure receipt')}
   else throw Error('Unknown reward receipt');
  }

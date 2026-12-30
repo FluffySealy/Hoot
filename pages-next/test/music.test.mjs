@@ -19,3 +19,6 @@ test('music mute and volume are independent local preferences',async()=>{
 test('bundled MP3 and source attribution are present',async()=>{
  const bytes=await readFile(new URL('../soundtrack/cottage-piano.mp3',import.meta.url));assert.ok(bytes.length>500000&&bytes.length<1000000);assert.ok(bytes[0]===0x49||bytes[0]===0xff);const note=await readFile(new URL('../soundtrack/NOTICE.md',import.meta.url),'utf8');assert.match(note,/rosko vair/);assert.match(note,/CC0/);
 });
+test('sound-effects ducking preserves loop and configured music volume',async()=>{
+ const f=fixture();await f.music.setActive(true);await f.music.gesture();f.music.setDucking(true);assert.equal(f.music.status().playing,true);assert.equal(f.music.status().volume,.3);f.music.setDucking(false);assert.equal(f.nodes.length,1);
+});
