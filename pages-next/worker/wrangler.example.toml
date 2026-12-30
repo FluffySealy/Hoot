@@ -1,0 +1,11 @@
+name = "hoot-backend"
+main = "entry.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+[vars]
+PAGES_ORIGIN = "https://replace-this.github.io"
+[[d1_databases]]
+binding = "DB"
+database_name = "hoot-backend"
+database_id = "REPLACE_WITH_NEW_EMPTY_DATABASE_ID"
+# HOOT_ADAPTER_SECRET / HOOT_MIGRATION_SECRET / OPENWEATHER_API_KEY are runtime secrets, never committed.

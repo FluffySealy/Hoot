@@ -1,0 +1,7 @@
+dist/
+*.local
+*.secret
+.env*
+*.sqlite*
+*.jsonl
+worker/wrangler.toml
