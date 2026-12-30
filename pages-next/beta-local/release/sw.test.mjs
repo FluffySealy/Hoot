@@ -42,3 +42,9 @@ test('home studio artwork and garden growth cells stay available offline',async(
  const path='assets/m5-home-studio.webp',r=await x.event('fetch',{request:{method:'GET',url:x.scope+path}});
  assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),await readFile(resolve(dir,path)));
 });
+test('new wildlife poses and adventure postcards are available offline',async()=>{
+ const x=await sandbox();await x.event('install');await x.event('activate');
+ for(const path of ['assets/m5-wildlife-friends.webp','assets/m5-adventure-postcards.webp']){
+  const r=await x.event('fetch',{request:{method:'GET',url:x.scope+path}});assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),await readFile(resolve(dir,path)));
+ }
+});

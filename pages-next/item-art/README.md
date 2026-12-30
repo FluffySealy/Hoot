@@ -3,3 +3,6 @@ Five original game-only WebP atlases generated for Hoot's late milestone 4 visua
 
 ## M5 Home Studio
 `m5-home-studio.webp` adds sixteen original transparent RGBA cells: nine home furnishings, four mature flower/berry plants and three earlier growth stages. Bottom-aligned artwork preserves pot placement as it grows; the public source file is hash checked in both builds. See `homeArt` and the canonical `HOME_DESIGNS` catalogue for row-major mapping.
+
+## M5 friends and adventure postcards
+`m5-wildlife-friends.webp` has six original wildlife designs in two bottom-aligned poses each (twelve 256px cells). `m5-adventure-postcards.webp` has twelve 320×224 imaginary destination illustrations in route catalogue order, followed by Spring, Summer, Autumn and Winter. Both are lossless WebP in 4×4 grids; blank fourth row is intentionally unused. Exact hashes are in the reviewed art module; each is bundled and checked offline. Artwork is not a photograph, GPS record or live expedition camera.

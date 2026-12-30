@@ -63,3 +63,12 @@ test('M5 furniture and plant choices persist across restart/offline backup, conc
  const newInstall=makeLocalGame({store:memory(),clock:()=>now});const restored=await json(newInstall,'/api/local-restore',{method:'POST',body:backup});
  assert.equal(restored.status,200);assert.deepEqual(restored.data.state.homeDecor,after.homeDecor);assert.equal(Sim.gardenView(restored.data.state,'garden-pot',now).stage,'bloom');
 });
+test('wildlife greeting is atomic across concurrent offline tabs, yearly memories restore without inventing history',async()=>{
+ const store=memory();let now=t;const g=makeLocalGame({store,clock:()=>now}),other=makeLocalGame({store,clock:()=>now});const base=Sim.initial(now);base.totalXP=Sim.xpAtLevel(5);Sim.syncProgression(base);
+ await json(g,'/api/local-restore',{method:'POST',body:makeBackup(base)});
+ const f=Sim.wildlifeVisitor(base,'garden',now);assert.ok(f);
+ const result=await Promise.all([action(g,act('greet_wildlife',{area:'garden',visitor:f.id})),action(other,act('greet_wildlife',{area:'garden',visitor:f.id}))]);assert.equal(result.filter(x=>x.data.result.counted).length,1);
+ const state=(await json(g,'/api/save')).data.state;assert.equal(state.totalXP,base.totalXP);assert.equal(state.wildlifeFriends[f.id].days,1);assert.equal(Sim.yearlyScrapbook(state,2027,now).newFriends,1);
+ const backup=makeBackup(state),clone=makeLocalGame({store:memory(),clock:()=>now});const restored=await json(clone,'/api/local-restore',{method:'POST',body:backup});
+ assert.equal(restored.status,200);assert.deepEqual(restored.data.state.wildlifeFriends,state.wildlifeFriends);assert.equal(Sim.yearlyScrapbook(restored.data.state,2027,now).newFriends,1);
+});
