@@ -66,3 +66,13 @@ M5 daily quests/login reward rituals, reward receipt popup, feather particles, h
 
 ### Standalone web beta 0.5.0-beta.3 — 30 December 2026
 - Published from 38e3931818d87277cd121fc7468cc991918efdf4 at the same public PWA URL, retaining offline caches and saves. Live manifest/renderer, platform adapter, motion, simulation, CSS and shell integrity verified. 61 core/DOM/release tests and 13 local tests passed; one optional browser test skipped. Native fixture shell generated from pinned dependencies with haptics bridge included; native compile/device haptics awaiting CI/device verification. No new Android APK or stable cloud deployment. Remaining M5 acceptance: richer rotating quest/history and reward details, custom furniture/garden/friends, yearly scrapbook, desktop/widget refinement and additional art drops.
+
+## 2026-12-30 — M5.4 rotating daily rituals and fuller rewards (beta source)
+- Welcome gift arrives automatically on first foreground visit, deduplicated on London calendar; not passive reads or migration. Seven-day gift calendar and bounded actual recent reward history; prior days do not disappear from lifetime count.
+- Daily plan rotates between feasible pet, toy/plush play, fruit snack, adventure and unlocked outdoor-scene tasks. Keep an existing day's M5.2/3 plan and progress across update. Group available/in-progress/completed with contextual actions; no penalty or paid activity.
+- Celebration displays real item rarity/quantity, awarded XP, practice, badges and new level/location (without fake bonus XP), with animated original owl atlas and accessible reduced-motion behavior. Real level growth captured atomically with normal saves. Historical saves never receive migration-only growth rewards.
+- 64 core/DOM/release and 15 local/cache tests passed, including old in-progress plans, foreground-vs-passive login, DST/rollback, quest eligibility, transactional duplicate claims, growth, backup restore and real controller. Optional managed browser smoke test skipped.
+
+### Standalone web beta 0.5.0-beta.4 — 30 December 2026
+- Published M5.4 from 240d2b91ddebb443b9900050f433bc990d5fcb88 at the existing public beta URL, with the same independent save identity. Automated core and local tests pass; real handset visual verification pending. The owner clarified that Hoot remains in developer testing until M7 and current beta saves need not be treated as production data.
+- A new side-by-side Android developer package identity is planned; the installed legacy test remains safe. No replacement APK is represented as delivered until its actual signature and contents are verified.

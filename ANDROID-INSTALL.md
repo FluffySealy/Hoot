@@ -30,3 +30,6 @@ Open [Hoot Offline Home](https://hoot-offline-home.humanelatch6.chatgpt.site/) i
 - In-place updates should preserve local data; clearing app/site storage or uninstalling can erase it. Keep recent exports.
 
 If the app does not launch, include your Android version, Hoot version, exact error and whether it was a fresh install or an update when reporting it. Do not send private save contents unless requested for a specific troubleshooting task.
+
+## Developer testing through M7 (30 December 2026)
+The owner has chosen to treat releases through M7 as testing. A new developer test package `com.hoot.developerbeta` will install next to the legacy `com.hoot.localbeta` app; the old installation does not need to be removed. Each package has its own local save. You can start fresh or use the existing Export/Restore backup format if you want your older progress. The new test identity and signing certificate will be preserved for future developer updates. Only a verified signed release and its separate update notice establish an installable version.
