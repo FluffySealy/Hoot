@@ -251,6 +251,14 @@ function favouriteScore(s,i,kind){return countRecent(s,kind==='bedtime'?i.days.b
 export function favourite(s,kind){
  const prior=s.favourites?.[kind];const eligible=i=>{const k=ITEMS[i.itemId]?.kind;if(kind==='possession')return !!k&&k!=='fruit';if(kind==='outfit')return OUTFIT_SLOTS.includes(k);if(kind==='bedtime')return k==='plushie';return k===kind};
  const scored=s.inventory.filter(eligible).map(i=>({i,count:favouriteScore(s,i,kind)})).filter(o=>o.count>=3).sort((a,b)=>b.count-a.count||Number(b.i.instanceId===prior)-Number(a.i.instanceId===prior)||a.i.receivedAt.localeCompare(b.i.receivedAt)||a.i.instanceId.localeCompare(b.i.instanceId));return scored[0]?.i||null;}
+// Spontaneous snuggles are intentional: active companion or earned favourite.
+// A plushie merely owned or placed on a shelf does not qualify.
+export function cuddleCandidates(s,sleeping=false){
+ const ids=[...(sleeping?[s.bedCompanion,favourite(s,'bedtime')?.instanceId]:[]),s.companion,favourite(s,'plushie')?.instanceId];
+ return [...new Set(ids.filter(Boolean))].map(id=>itemById(s,id)).filter(i=>i&&ITEMS[i.itemId]?.kind==='plushie');
+}
+export function cuddleCompanion(s,sleeping=false){return cuddleCandidates(s,sleeping)[0]||null;}
+export function canCuddle(s,instanceId,sleeping=false){return cuddleCandidates(s,sleeping).some(i=>i.instanceId===instanceId);}
 export function favouriteChoice(s,kind){if(!['fruit','route'].includes(kind))return null;const all=s.preferenceDays?.[kind]||{},prior=s.favourites?.[kind];
  return Object.entries(all).filter(([id])=>kind==='fruit'?ITEMS[id]?.kind==='fruit':routeInfo(id)).map(([id,days])=>({id,count:countRecent(s,days),lifetime:s.preferenceCounts?.[kind]?.[id]||days.length})).filter(o=>o.count>=3).sort((a,b)=>b.count-a.count||Number(b.id===prior)-Number(a.id===prior)||a.id.localeCompare(b.id))[0]||null;}
 export function syncFavourites(s){let changed=false;if(!s.activeDays){s.activeDays=[...new Set(s.inventory.flatMap(x=>[...x.days.play,...x.days.bed,...x.days.trip]))].sort().slice(-30);changed=true}if(!s.favourites){s.favourites={};changed=true}for(const k of ['plushie','toy','hat','possession','outfit','bedtime','fruit','route']){const next=['fruit','route'].includes(k)?favouriteChoice(s,k)?.id||null:favourite(s,k)?.instanceId||null;if((s.favourites[k]||null)!==next){if(next)s.favourites[k]=next;else delete s.favourites[k];changed=true}}return changed;}

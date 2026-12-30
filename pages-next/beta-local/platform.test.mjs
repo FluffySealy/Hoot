@@ -17,7 +17,7 @@ test('local, cloud and native-like platform modes share renderer but not identit
  const cloud=createCloudPlatform({transport:cloudT,location:{hash:'#code=fixture'},saveExport:async value=>{saved=value;return 'cloud-saved'}});
  await cloud.connect();assert.deepEqual(cloudT.calls,['exchange']);assert.equal(cloud.capabilities.restore,false);assert.equal(cloud.capabilities.chatRewards,true);assert.equal(await cloud.exportSave(state,'2027-01-15'),'cloud-saved');assert.deepEqual(saved,state);
  assert.notEqual(local.storage.room,cloud.storage.room);assert.notEqual(local.storage.broadcast,cloud.storage.broadcast);
- const native=createLocalPlatform({transport:localT,native:true,saveExport:async()=>true,checkUpdate:async()=> 'latest'});native.startOfflineCache(x=>notify=x);assert.match(notify,/bundled/);assert.equal(await native.checkUpdate(),'latest');assert.deepEqual(native.storage,local.storage);
+ const pulses=[];const native=createLocalPlatform({transport:localT,native:true,saveExport:async()=>true,checkUpdate:async()=> 'latest',hapticsAvailable:true,haptic:kind=>pulses.push(kind)});assert.equal(native.capabilities.haptics,true);native.haptic('stroke');assert.deepEqual(pulses,['stroke']);native.startOfflineCache(x=>notify=x);assert.match(notify,/bundled/);assert.equal(await native.checkUpdate(),'latest');assert.deepEqual(native.storage,local.storage);
  assert.deepEqual(await readFile(resolve(dir,'app.mjs')),await readFile(new URL('../dist/app.mjs',import.meta.url)));
 });
 test('HTML target slots keep public local CSP account-free and cloud backend isolated',async()=>{

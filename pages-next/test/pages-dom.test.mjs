@@ -64,7 +64,7 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   assert.ok(persistentDevice.key);assert.equal(persistentDevice.key.extractable,false);assert.equal(persistentDevice.token,undefined);
   await dom.el('room-next').onclick();assert.equal(dom.el('area-name').textContent,'The Garden');
   dom.el('bag-btn').onclick();assert.match(dom.el('panel').innerHTML,/blob:/);dom.el('close-sheet').onclick();
-  dom.el('menu-btn').onclick();assert.match(dom.el('panel').innerHTML,/Level 3/);
+  dom.el('menu-btn').onclick();assert.match(dom.el('panel').innerHTML,/Level 3/);assert.match(dom.el('panel').innerHTML,/Daily quests/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'pet'}})}});
   assert.equal(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json).totalXP,345);
   // M4: learnt perk purchase and specific non-Garden route from the actual controller.
@@ -79,7 +79,7 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   assert.equal(dom.el('reward-dialog').open,true);assert.match(dom.el('reward-list').innerHTML,/daily welcome gift/);assert.match(dom.el('reward-total').textContent,/4 XP/);
   await dom.el('reward-dismiss').onclick();assert.equal(dom.el('reward-dialog').open,false);
   await dom.el('tabs').dispatch('click',{target:{closest:()=>({dataset:{tab:'Adventures'}})}});
-  assert.match(dom.el('panel').innerHTML,/Cloud Observatory/);assert.match(dom.el('panel').innerHTML,/Level 22/);
+  assert.match(dom.el('panel').innerHTML,/Cloud Observatory/);assert.match(dom.el('panel').innerHTML,/adventure-depart/);assert.match(dom.el('panel').innerHTML,/departure-card/);assert.match(dom.el('panel').innerHTML,/Level 22/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{route:'orchard-lane'}})}});
   assert.match(dom.el('panel').innerHTML,/15 min/);assert.match(dom.el('panel').innerHTML,/25 XP/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'depart'}})}});

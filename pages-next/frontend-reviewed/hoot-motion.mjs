@@ -72,3 +72,15 @@ const REACTIONS=Object.freeze({
  pet:[{pose:'pleased',motion:'soft-squish',say:'Lovely to see you.',heart:true},{pose:'wave',motion:'happy-wiggle',say:'A tiny hoot!',heart:true},{pose:'hop',motion:'happy-bounce',say:'Happy hoot!',heart:true}]
 });
 export function chooseReaction(kind,count=0){const list=REACTIONS[kind]||REACTIONS.pet;return list[Math.max(0,count)%list.length];}
+
+// Presentation-only touch sampling. A moving stroke feels alive without
+// creating extra pet actions, haptic spam, or unbounded DOM particles.
+export function strokeEffectPulse(gesture,x,y,time){
+ if(!gesture||![x,y,time].every(Number.isFinite))return false;
+ const p=gesture.pulse||{x:gesture.x,y:gesture.y,time:-Infinity};
+ if(time-p.time<150||Math.hypot(x-p.x,y-p.y)<10)return false;
+ gesture.pulse={x,y,time};return true;
+}
+export function browserHaptic(kind,nav=globalThis.navigator){
+ try{if(typeof nav?.vibrate!=='function')return false;return nav.vibrate(kind==='stroke'?8:kind==='circle'?[18,25,18]:25)}catch{return false}
+}
