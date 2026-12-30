@@ -37,3 +37,8 @@ test('all five detailed item sheets are present offline and checksum-verified',a
  }
  const bad=await sandbox({corrupt:'assets/m4-wear-refresh-1.webp'});await assert.rejects(bad.event('install'),/Mixed or corrupt update/);assert.ok(bad.cached.has(bad.old));
 });
+test('home studio artwork and garden growth cells stay available offline',async()=>{
+ const x=await sandbox();await x.event('install');await x.event('activate');
+ const path='assets/m5-home-studio.webp',r=await x.event('fetch',{request:{method:'GET',url:x.scope+path}});
+ assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),await readFile(resolve(dir,path)));
+});

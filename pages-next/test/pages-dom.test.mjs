@@ -79,6 +79,16 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   assert.match(dom.el('panel').innerHTML,/Collected today/);assert.match(dom.el('panel').innerHTML,/Recent rewards/);assert.match(dom.el('panel').innerHTML,/gift-calendar/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'claim-login'}})}});
   assert.equal(dom.el('reward-dialog').open,false);assert.equal(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json).totalXP,349);
+  await dom.el('tabs').dispatch('click',{target:{closest:()=>({dataset:{tab:'Home'}})}});
+  assert.match(dom.el('panel').innerHTML,/Little Home Studio/);
+  await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'home-area',area:'attic'}})}});
+  assert.match(dom.el('panel').innerHTML,/Wicker Wool Basket/);
+  await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'place-home',slot:'attic-left',design:'wool-basket'}})}});
+  state=JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
+  assert.equal(state.homeDecor.placed['attic-left'],'wool-basket');assert.equal(state.totalXP,349);
+  await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'show-home-room',area:'attic'}})}});
+  assert.match(dom.el('home-decor').innerHTML,/m5-home-studio.webp/);assert.match(dom.el('home-decor').innerHTML,/attic-left/);
+  dom.el('menu-btn').onclick();
   await dom.el('tabs').dispatch('click',{target:{closest:()=>({dataset:{tab:'Adventures'}})}});
   assert.match(dom.el('panel').innerHTML,/Cloud Observatory/);assert.match(dom.el('panel').innerHTML,/adventure-depart/);assert.match(dom.el('panel').innerHTML,/departure-card/);assert.match(dom.el('panel').innerHTML,/Level 22/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{route:'orchard-lane'}})}});

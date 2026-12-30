@@ -171,3 +171,31 @@
 
 /* Celebration uses the original occupied cheerful atlas row, not a new owl. */
 .reward-owl{display:block;width:48px;height:52px;background-image:var(--reward-atlas);background-repeat:no-repeat;background-size:800% 900%;background-position:0 75%;image-rendering:pixelated;animation:reward-hoot 1.7s steps(1,end) 2}.reward-owl.still{animation:none;background-position:57.1429% 75%}@keyframes reward-hoot{0%{background-position:0 75%}20%{background-position:14.2857% 75%}40%{background-position:28.5714% 75%}60%{background-position:42.8571% 75%}80%{background-position:57.1429% 75%}100%{background-position:71.4286% 75%}}@media(prefers-reduced-motion:reduce){.reward-owl{animation:none}}.reward-items .reward-rarity{color:#d6bd87;font-size:.63rem}.reward-row .reward-unlock{color:#dfe8a5;font-weight:700}.gift-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:9px 0 0}.gift-day{min-width:0;display:grid;place-items:center;gap:4px;padding:5px 1px;border:1px solid #8e7451;border-radius:5px;color:#dcc39a;background:#4e3929}.gift-day small{font-size:.6rem}.gift-day strong{font-size:.92rem;color:#dbc18d}.gift-earned{background:#4f6240;border-color:#a1b58a}.gift-earned strong{color:#dcecb7}.gift-today{outline:1px solid #f1d08a;outline-offset:1px}.quest-group-title{font-size:.78rem;text-transform:uppercase;letter-spacing:.11em;color:#d1ba87;margin:15px 0 4px}.quest-next{margin-top:7px;border:1px solid #a4b181;border-radius:6px;background:#65754c;color:#f5e9cc;padding:7px 10px;font-size:.78rem;font-weight:700}.quest-next:disabled{opacity:.55}.reward-history-row>small{display:block;text-align:right;font-size:.68rem;color:#baaa91;padding:3px 7px 0}
+
+
+/* Milestone 5 Home Studio: original furnishing art layered into safe corners. */
+.home-decor{position:absolute;inset:0;pointer-events:none;z-index:2}
+.home-decoration{position:absolute;bottom:12.5%;width:clamp(70px,23%,150px);aspect-ratio:1;filter:drop-shadow(1px 3px 2px #2e211b70)}
+.home-decoration[data-home-slot$="-left"]{left:3%}
+.home-decoration[data-home-slot="attic-right"],.home-decoration[data-home-slot$="-pot"]{right:3%}
+.scene[data-area="garden"] .home-decoration,.scene[data-area="greenhouse"] .home-decoration{bottom:13%}
+.home-decoration .home-art{display:block;width:100%;height:100%}
+.home-studio-banner{padding:15px;border:1px solid #b5a06f;border-radius:13px;background:linear-gradient(135deg,#465638,#3a3225);margin:3px 0 12px;box-shadow:0 3px 0 #30281d}
+.home-studio-banner h2{margin:4px 0 6px;color:#f8dda6;font:700 1.45rem Georgia,serif}
+.home-room-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}.home-room-tabs button{flex:1;min-width:88px;font-size:.75rem;white-space:normal}
+.home-room-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:15px 0 8px}.home-room-heading h2{margin:0;font-size:1.15rem}
+.home-slot{margin:10px 0;padding:12px;background:#3a2d22;border:1px solid #92734d;border-radius:12px}
+.home-slot-heading{display:flex;align-items:center;gap:10px}.home-slot-heading>div:last-child{flex:1;min-width:0}.home-slot-heading h3{margin:4px 0;font-size:1.04rem;color:#f6dfb1}.home-slot-heading p{margin:4px 0;font-size:.82rem}
+.home-current-art{flex:0 0 75px;height:75px;background:#594431;border:1px solid #9d8055;border-radius:9px}
+.home-note{font-size:.77rem;color:#cbb893;line-height:1.35}.home-design-list{display:grid;gap:7px}
+.home-design-card{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;padding:8px;border:1px solid #8d704a;border-radius:9px;background:#513c2b}
+.home-design-card strong,.home-design-card small,.home-design-meta{display:block}.home-design-card small{font-size:.74rem;color:#e4d2ad;line-height:1.25;margin-top:3px}
+.home-design-image{width:62px;height:62px;background:#483725;border-radius:7px}
+.home-design-meta{font-size:.66rem;color:#dcc18a;margin-top:4px}
+.home-design-card button{grid-column:2;min-height:36px}
+.home-design-selected{border-color:#b4c58c;background:#3d4c34}.home-design-locked{opacity:.72}
+.home-design-locked .home-design-image{filter:saturate(.45)}
+@media(max-height:550px){.home-decoration{width:clamp(50px,16%,95px);bottom:14%}}
+
+.scene[data-night="yes"]:not([data-area="attic"]) .home-decoration{filter:brightness(.68) saturate(.85) drop-shadow(1px 3px 2px #211b2b80)}
+.scene[data-night="yes"][data-area="attic"] .home-decoration{filter:brightness(.92) drop-shadow(1px 3px 2px #211b2b80)}

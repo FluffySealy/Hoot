@@ -1,12 +1,12 @@
-import {OUTFIT_SLOTS,currentOutfit,saveOutfit,applyOutfit,deleteOutfit,exchangeQuote,exchangeItem,editJournalNote,ITEMS,BADGES,SKILLS,ROUTES,SEASONS,SEASONAL_ROUTES,currentSeasonalRoutes,seasonalTierOdds,snackReward,routeInfo,routeAvailability,routeSkills,rareTierOdds,PERKS,availablePerkPoints,perkAvailability,learnPerk,profileLevel,xpAtLevel,asleep,tripPreview,favourite,favouriteChoice,itemLifetime,itemSource,togglePin,validateSave,londonParts,dailyView,DAILY_QUESTS,DAILY_LOGIN_XP,pendingRewards,cuddleCompanion,canCuddle} from './simulation.mjs';
+import {OUTFIT_SLOTS,currentOutfit,saveOutfit,applyOutfit,deleteOutfit,exchangeQuote,exchangeItem,editJournalNote,ITEMS,BADGES,SKILLS,ROUTES,SEASONS,SEASONAL_ROUTES,currentSeasonalRoutes,seasonalTierOdds,snackReward,routeInfo,routeAvailability,routeSkills,rareTierOdds,PERKS,availablePerkPoints,perkAvailability,learnPerk,profileLevel,xpAtLevel,asleep,tripPreview,favourite,favouriteChoice,itemLifetime,itemSource,togglePin,validateSave,londonParts,dailyView,DAILY_QUESTS,DAILY_LOGIN_XP,pendingRewards,cuddleCompanion,canCuddle,homeDecorView,gardenView,DECOR_SLOTS,HOME_DESIGNS} from './simulation.mjs';
 import {createPlatform} from './platform.mjs';
 import {createCottageMusic} from './music.mjs';
 import {createSfxController} from './sfx.mjs';
-import {detailedArt} from './item-art.mjs';
+import {detailedArt,homeArt} from './item-art.mjs';
 import {ROOMS,availableRooms,safeRoom,nextRoom,drawWorld} from './world.mjs';
 import {createAnimation,duration,addStrokePoint,classifyStroke,chooseReaction,strokeEffectPulse} from './hoot-motion.mjs';
 const $=id=>document.getElementById(id);
-const el={home:$('home'),scene:$('scene'),owl:$('owl'),img:$('owl-img'),hat:$('hat'),companion:$('companion'),postcard:$('postcard'),time:$('postcard-time'),speech:$('speech'),effects:$('effects'),sheet:$('sheet'),scrim:$('scrim'),title:$('sheet-title'),kicker:$('sheet-kicker'),tabs:$('tabs'),panel:$('panel'),controls:$('controls'),toast:$('toast'),ghost:$('drag-ghost')};
+const el={decor:$('home-decor'),home:$('home'),scene:$('scene'),owl:$('owl'),img:$('owl-img'),hat:$('hat'),companion:$('companion'),postcard:$('postcard'),time:$('postcard-time'),speech:$('speech'),effects:$('effects'),sheet:$('sheet'),scrim:$('scrim'),title:$('sheet-title'),kicker:$('sheet-kicker'),tabs:$('tabs'),panel:$('panel'),controls:$('controls'),toast:$('toast'),ghost:$('drag-ghost')};
 const animation=createAnimation(el.img);
 const platform=createPlatform(),transport=platform.transport;
 const music=createCottageMusic(),sfx=createSfxController({onBusy:busy=>music.setDucking(busy)});
@@ -117,8 +117,12 @@ function receiptItems(r){
  const counts=new Map();for(const id of r.items)counts.set(id,(counts.get(id)||0)+1);
  return counts.size?'<div class="reward-items">'+[...counts].map(([id,n])=>'<div>'+itemArt(id,ITEMS[id]?.icon)+'<small>'+escape(ITEMS[id]?.name||'Keepsake')+(n>1?' ×'+n:'')+'</small><small class="reward-rarity">'+escape(ITEMS[id]?.rarity||'')+'</small></div>').join('')+'</div>':'';
 }
+function receiptDecor(r){
+ const designs=(r.decor||[]).map(id=>HOME_DESIGNS.find(d=>d.id===id)).filter(Boolean);
+ return designs.length?'<p class="reward-unlock">New home studio designs</p><div class="reward-items">'+designs.map(d=>'<div>'+homeArt(d.art)+'<small>'+escape(d.name)+'</small><small class="reward-rarity">Home Studio</small></div>').join('')+'</div>':'';
+}
 function rewardRow(r){
- return '<article class="reward-row"><div class="reward-row-icon">'+escape(r.type==='badge'?BADGES.find(b=>b[0]===r.ref)?.[2]||'✦':r.type==='adventure'?'🧭':r.type==='quest'?'✓':r.type==='growth'?'★':'🎁')+'</div><div><strong>'+escape(rewardTitle(r))+'</strong>'+(r.xp?'<span class="reward-xp">+'+r.xp+' XP</span>':'')+receiptItems(r)+(r.skill?'<p>+'+r.points+' '+escape(r.skill)+' practice</p>':'')+(r.areas?.length?'<p class="reward-unlock">New places: '+r.areas.map(id=>escape(ROOMS.find(room=>room.id===id)?.name||id)).join(' · ')+'</p>':'')+'</div></article>';
+ return '<article class="reward-row"><div class="reward-row-icon">'+escape(r.type==='badge'?BADGES.find(b=>b[0]===r.ref)?.[2]||'✦':r.type==='adventure'?'🧭':r.type==='quest'?'✓':r.type==='growth'?'★':'🎁')+'</div><div><strong>'+escape(rewardTitle(r))+'</strong>'+(r.xp?'<span class="reward-xp">+'+r.xp+' XP</span>':'')+receiptItems(r)+receiptDecor(r)+(r.skill?'<p>+'+r.points+' '+escape(r.skill)+' practice</p>':'')+(r.areas?.length?'<p class="reward-unlock">New places: '+r.areas.map(id=>escape(ROOMS.find(room=>room.id===id)?.name||id)).join(' · ')+'</p>':'')+'</div></article>';
 }
 function renderRewards(){
  const d=$('reward-dialog'),list=$('reward-list'),total=$('reward-total');if(!ready||!s||!d)return;
@@ -140,7 +144,7 @@ $('reward-dismiss').onclick=dismissRewards;
 $('reward-dialog').addEventListener('cancel',e=>{e.preventDefault();dismissRewards()});
 function suspend(title='Connection interrupted',text=platform.text.safe){
  music.setActive(false);sfx.setActive(false);if($('reward-dialog').open)$('reward-dialog').close();rewardIds=[];clearPlush();clearReaction();appEpoch++;ready=false;hasSave=false;s=null;revision=0;serverOffset=0;mode=null;selected=null;selectedBadge=null;gesture=null;drag=null;lastSceneRoom=null;
- el.panel.replaceChildren();el.effects.replaceChildren();el.speech.textContent='';el.speech.hidden=true;el.toast.hidden=true;weather=null;el.companion.replaceChildren();$('shelf-plushie').replaceChildren();el.ghost.replaceChildren();el.ghost.hidden=true;el.sheet.hidden=true;el.scrim.hidden=true;el.img.style.removeProperty('--hoot-atlas');$('scene-art').removeAttribute('src');$('play-toy').replaceChildren();$('play-toy').hidden=true;
+ el.panel.replaceChildren();el.decor.replaceChildren();decorSceneKey='';el.effects.replaceChildren();el.speech.textContent='';el.speech.hidden=true;el.toast.hidden=true;weather=null;el.companion.replaceChildren();$('shelf-plushie').replaceChildren();el.ghost.replaceChildren();el.ghost.hidden=true;el.sheet.hidden=true;el.scrim.hidden=true;el.img.style.removeProperty('--hoot-atlas');$('scene-art').removeAttribute('src');$('play-toy').replaceChildren();$('play-toy').hidden=true;
  delete el.companion.dataset.instance;delete $('shelf-plushie').dataset.instance;delete el.ghost.dataset.instance;
  assets.clear();el.home.style.removeProperty('--plush-atlas');el.home.style.removeProperty('--wear-atlas');el.home.style.removeProperty('--sleep-atlas');roomArtCache.clear();transport.disconnect();gate(title,text);
 }
@@ -150,7 +154,7 @@ async function mutate(action,{redraw=true,announce=true}={}){
  const task=mutationQueue.then(async()=>{if(!ready||appEpoch!==epoch)return null;try{
   const r=await request('/api/action',payload);if(!ready||appEpoch!==epoch)return null;
   if(!r.exists)throw Error(platform.text.saveUnavailable);acceptSave(r);
-  if((r.result===true||r.result?.ok===true)&&['setting','rename','save_outfit','apply_outfit','edit_journal','delete_journal','pin','exchange','delete_outfit'].includes(action.kind))sfx.play('ui-save');
+  if((r.result===true||r.result?.ok===true)&&['setting','rename','save_outfit','apply_outfit','edit_journal','delete_journal','pin','exchange','delete_outfit','place_decor','plant_bed','water_bed'].includes(action.kind))sfx.play('ui-save');
   if(r.returned&&announce){message('Hoot is home! +'+r.returned.xp+' XP');hop();feedback(r.returned.xp)}
   if(channel)channel.postMessage('save');renderScene();if(redraw&&mode)renderPanel(true);renderRewards();return r.result;
  }catch(e){if(appEpoch!==epoch)return null;if(e.status===400||e.status===409){message(platform.text.notConfirmed+e.message);return null}suspend('Connection interrupted',platform.text.mutationFailure);return null}});
@@ -173,8 +177,9 @@ function renderWorld(){
  $('area-name').textContent=room.name;$('room-prev').disabled=$('room-next').disabled=unlocked.length<2;
  $('room-unlock').textContent=next?'Next: '+next.name+' · Lv '+next.level:'All four areas unlocked';
  $('world').setAttribute('aria-label',room.name+' in original pixel art, Bristol');
- el.scene.dataset.area=roomId;
+ el.scene.dataset.area=roomId;el.scene.dataset.night=weather?.isDay===false?'yes':'no';
  if(lastSceneRoom!==roomId){lastSceneRoom=roomId;$('scene-art').src=assetUrl(roomArt[roomId]+'.webp');$('scene-art').alt=room.name+' · detailed pixel art';drawWorld($('world'),roomId,weather,weatherFrame)}
+ renderDecorScene();
 }
 let roomSwitching=false;
 async function cycleRoom(dir){if(!ready||!s||roomSwitching)return;const epoch=appEpoch;const r=nextRoom(roomId,profileLevel(s).level,dir,s.unlockedAreas||[]);if(r.id===roomId)return;roomSwitching=true;await preloadRoom(r.id);roomSwitching=false;if(!ready||!s||epoch!==appEpoch)return;if(!s.trip&&!asleep(s,now()))animation.play(dir===1?'right':'left');roomId=r.id;try{localStorage.setItem(platform.storage.room,roomId)}catch{};renderWorld();say(r.subtitle,1500);if(!s.trip&&r.id!=='attic'&&dailyView(s,now()).quests.some(q=>q.id==='scene'&&!q.complete))await mutate({kind:'visit_scene',area:r.id},{redraw:false})}
@@ -270,7 +275,41 @@ function renderQuests(){
  '<h2>Today’s quests</h2>'+groups.filter(([,rows])=>rows.length).map(([title,rows])=>'<h3 class="quest-group-title">'+title+' · '+rows.length+'</h3><div class="quest-list">'+rows.map(questCard).join('')+'</div>').join('')+
  '<h2>Recent rewards</h2><p>A little record of what you earned. Opening this history never awards anything again.</p><div class="reward-list">'+(recent.length?recent.map(r=>'<div class="reward-history-row">'+rewardRow(r)+'<small>'+escape(new Date(r.at).toLocaleDateString('en-GB',{timeZone:'Europe/London',dateStyle:'medium'}))+'</small></div>').join(''):'<div class="box">Your first keepsake will appear here.</div>')+'</div>';
 }
-function renderPanel(preserve=true){if(!mode||!s)return;const y=preserve?el.panel.scrollTop:0;el.title.textContent=mode==='Bag'?'Bag':tab;el.kicker.textContent=mode==='Bag'?'LITTLE TREASURES':'THE LITTLE ATTIC';el.tabs.hidden=mode==='Bag';if(mode==='Menu')el.tabs.innerHTML=['Hoot','Adventures','Quests','Collection','Journal'].map(t=>'<button class="'+(t===tab?'selected':'')+'" data-tab="'+t+'">'+t+'</button>').join('');el.panel.innerHTML=mode==='Bag'?renderBag():tab==='Hoot'?renderHoot():tab==='Adventures'?renderAdventure():tab==='Quests'?renderQuests():tab==='Collection'?renderCollection():renderJournal();el.panel.scrollTop=y;}
+let decorArea=null,decorSceneKey='';
+function renderDecorScene(){
+ if(!s||!el.decor)return;
+ const rows=homeDecorView(s,roomId,now()).filter(x=>x.open).flatMap(x=>x.kind==='plant'?[{slot:x.id,art:x.selected.art}]:x.selected?[{slot:x.id,art:x.selected.art}]:[]);
+ const key=roomId+JSON.stringify(rows);if(key===decorSceneKey)return;decorSceneKey=key;
+ el.decor.innerHTML=rows.map(r=>'<div class="home-decoration" data-home-slot="'+r.slot+'">'+homeArt(r.art)+'</div>').join('');
+}
+function gardenStatus(v){return !v.design?'Choose a seed to plant.':v.stage==='bloom'?'In full bloom ♡':({seed:'Seeds sown',sprout:'Little sprouts',leafy:'Growing leaves'}[v.stage]||'Growing')+' · '+timeString(Math.max(0,v.bloomAt-now()))+' to bloom';}
+function homeDesignCard(slot,d){
+ const selected=slot.kind==='plant'?slot.selected.design?.id===d.id:slot.selected?.id===d.id;
+ const other=slot.kind==='furniture'&&Object.entries(s.homeDecor?.placed||{}).some(([k,v])=>k!==slot.id&&v===d.id);
+ return '<article class="home-design-card'+(selected?' home-design-selected':'')+(!d.ok?' home-design-locked':'')+'"><div class="home-design-image">'+homeArt(d.art)+'</div><div><strong>'+escape(d.name)+'</strong><small>'+escape(d.description)+'</small><span class="home-design-meta">'+(d.ok?(slot.kind==='plant'?d.hours+'h to bloom':'Level '+d.level+' keepsake'):escape(d.reason))+'</span></div>'+button(selected?'Here now':!d.ok?'Locked':slot.kind==='plant'?'Plant':other?'Move here':'Place here',slot.kind==='plant'?'plant-home':'place-home',selected?'subtle':'primary','data-slot="'+slot.id+'" data-design="'+d.id+'" '+(selected||!d.ok||s.trip?'disabled':''))+'</article>';
+}
+function renderHomeStudio(){
+ const area=decorArea||roomId,room=ROOMS.find(x=>x.id===area)||ROOMS[0],views=homeDecorView(s,room.id,now()),unlocked=availableRooms(profileLevel(s).level,s.unlockedAreas||[]),open=unlocked.some(x=>x.id===room.id);
+ const catalogue=ROOMS.filter(x=>x.id!=='troopers');
+ return '<section class="home-studio-banner"><p class="eyebrow">MAKE IT YOUR OWN</p><h2>Little Home Studio</h2><p>Earn keepsakes as Hoot grows, arrange a cosy corner and plant something lovely. There’s no cost, no lost progress and no pressure to water.</p></section><div class="home-room-tabs">'+catalogue.map(r=>button(r.name,'home-area',r.id===room.id?'subtle selected':'subtle','data-area="'+r.id+'"')).join('')+'</div>'+
+ '<section class="home-room-heading"><div><h2>'+escape(room.name)+'</h2><small>'+(open?'Your personal little space':'Unlocks at Level '+room.level)+'</small></div>'+button('See room','show-home-room','primary','data-area="'+room.id+'" '+(!open?'disabled':''))+'</section>'+
+ (!open?'<div class="box"><strong>Still to discover</strong><p>Keep playing to unlock this place. Your existing rooms and items stay yours.</p></div>':room.id==='troopers'?'<div class="box"><p>Troopers Hill is a little wild place. Leave the landscape as it is and decorate your cottage, garden or greenhouse.</p></div>':views.map(slot=>{
+  const plant=slot.kind==='plant',v=slot.selected,current=plant?v.design:v;
+  return '<section class="home-slot"><div class="home-slot-heading"><div class="home-current-art"'+(plant?' data-home-live-art="'+slot.id+'" data-art="'+v.art+'"':'')+'>'+homeArt(plant?v.art:v?v.art:-1)+'</div><div><p class="eyebrow">'+escape(slot.label)+'</p><h3>'+escape(current?.name|| (plant?'A flower pot':'An empty nook'))+'</h3>'+(plant?'<p data-home-status="'+slot.id+'">'+escape(gardenStatus(v))+'</p><div class="progress"><i data-home-progress="'+slot.id+'" style="width:'+Math.round(v.progress*100)+'%"></i></div>':'<p>Choose a furnishing below, or leave the original room as is.</p>')+'</div></div>'+
+  '<div class="actions">'+(plant?button(v.watered?'Already watered':'Water gently','water-home','primary','data-slot="'+slot.id+'" data-home-water="'+slot.id+'" '+(!v.canWater||s.trip?'disabled':'')):'')+(current?button(plant?'Empty pot':'Put away',plant?'clear-home-plant':'clear-home-decor','subtle','data-slot="'+slot.id+'" '+(s.trip?'disabled':'')):'')+'</div>'+
+  (plant?'<p class="home-note">Plants keep growing while you’re away. One optional watering brings bloom a little sooner; blossoms stay until you choose a different seed.</p>':'<p class="home-note">One copy of each earned furnishing. Move it between suitable spots, or store it for later.</p>')+
+  '<div class="home-design-list">'+slot.designs.map(d=>homeDesignCard(slot,d)).join('')+'</div></section>';
+ }).join(''))+(s.trip?'<p>Hoot is on an adventure. You can browse the studio now and make changes when he returns.</p>':'');
+}
+function updateHomeLive(){
+ if(!ready||!s||mode!=='Menu'||tab!=='Home')return;
+ for(const slot of DECOR_SLOTS.filter(x=>x.kind==='plant')){
+  const v=gardenView(s,slot.id,now()),text=el.panel.querySelector('[data-home-status="'+slot.id+'"]'),progress=el.panel.querySelector('[data-home-progress="'+slot.id+'"]'),water=el.panel.querySelector('[data-home-water="'+slot.id+'"]');
+  const art=el.panel.querySelector('[data-home-live-art="'+slot.id+'"]');if(art&&art.dataset.art!==String(v.art)){art.dataset.art=String(v.art);art.innerHTML=homeArt(v.art)}
+  if(text)text.textContent=gardenStatus(v);if(progress)progress.style.width=Math.round(v.progress*100)+'%';if(water)water.disabled=!v.canWater||!!s.trip;
+ }
+}
+function renderPanel(preserve=true){if(!mode||!s)return;const y=preserve?el.panel.scrollTop:0;el.title.textContent=mode==='Bag'?'Bag':tab;el.kicker.textContent=mode==='Bag'?'LITTLE TREASURES':'THE LITTLE ATTIC';el.tabs.hidden=mode==='Bag';if(mode==='Menu')el.tabs.innerHTML=['Hoot','Adventures','Quests','Home','Collection','Journal'].map(t=>'<button class="'+(t===tab?'selected':'')+'" data-tab="'+t+'">'+t+'</button>').join('');el.panel.innerHTML=mode==='Bag'?renderBag():tab==='Hoot'?renderHoot():tab==='Adventures'?renderAdventure():tab==='Quests'?renderQuests():tab==='Home'?renderHomeStudio():tab==='Collection'?renderCollection():renderJournal();el.panel.scrollTop=y;}
 async function doUse(id,action){const res=await mutate({kind:'use',item:id,action});if(!ready||!s)return;if(!res?.ok){message(res?.reason||'That item could not be used.');return}if(action==='feed'){sfx.play('eat');feedback(res.xp,true);hop();say(res.practice?'Yum! +1 '+res.practice:'Mmm, delicious!');selected=null;}else if(action==='play'){const i=item(id);if(i&&info(i).kind==='toy'){close();playToy(i);animation.play(['fly','ribbon','planet'].includes(info(i).motion)?'toss':'hop');say(info(i).interaction||'Jingle jingle!')}else if(i&&info(i).kind==='plushie'){close();const n=plushCounter++,species=i.itemId;const motion=!canCuddle(s,i.instanceId)?'toss':species.includes('frog')?['toss','hold','snuggle'][n%3]:species.includes('otter')?['hold','snuggle','toss'][n%3]:['hold','toss','snuggle'][n%3];showPlushMoment(motion,i);say(species.includes('frog')&&motion==='toss'?'Ribbit! Hop, hop!':species.includes('otter')&&motion==='hold'?'Anything in your little pocket?':species.includes('robin')&&motion==='hold'?'A tiny duet!':species.includes('pigeon')&&motion==='hold'?'Coo coo!':motion==='toss'?'Wheee!':motion==='snuggle'?'A little cuddle.':'Look who I have!')}else{hop();feedback(0,true);say('That was fun!')}}else if(action==='give'){close();showPlushMoment('snuggle',item(id));say('A friend for me!')}else if(action==='wear'){hop();say('A rather splendid outfit.')}else if(action==='bed'){message('Bedtime companion chosen.')}else if(action==='shelf'){message('Placed on the shelf.')}if(mode)renderPanel(true)}
 async function doPet(kind='pet'){if(!ready||!s||s.trip)return;const xp=await mutate({kind:'pet'});if(!ready||!s||xp===null)return;clearPlush();renderScene();const n=petCounts[kind]||0;petCounts[kind]=n+1;const r=chooseReaction(kind,n);visualReaction(r);if(xp)particle('+'+xp+' XP');if(r.heart)particle('♥',true);sfx.play('happy-hoot',{cooldown:1400});touchFeedback(kind==='circle'?'circle':'pet');say(r.say);}
 $('bag-btn').onclick=()=>open('Bag');$('menu-btn').onclick=()=>open('Menu',s?.lastTab||tab);$('close-sheet').onclick=close;el.scrim.onclick=close;el.postcard.onclick=()=>open('Menu','Adventures');
@@ -281,6 +320,15 @@ el.panel.addEventListener('click',async ev=>{
  if(b.dataset.badge){selectedBadge=b.dataset.badge;renderPanel(true);return}
  if(b.dataset.route){tripChoices.route=b.dataset.route;renderPanel(true);return}
  const a=b.dataset.action;if(!a)return;
+ if(a==='home-area'){decorArea=b.dataset.area;renderPanel(false);return}
+ if(a==='show-home-room'){const target=ROOMS.find(r=>r.id===b.dataset.area),open=availableRooms(profileLevel(s).level,s.unlockedAreas||[]).some(r=>r.id===target?.id);if(!target||!open)return;const epoch=appEpoch;await preloadRoom(target.id);if(!ready||epoch!==appEpoch)return;const changed=roomId!==target.id;roomId=target.id;try{localStorage.setItem(platform.storage.room,roomId)}catch{};close();renderScene();if(changed&&!s.trip&&target.id!=='attic'&&dailyView(s,now()).quests.some(q=>q.id==='scene'&&!q.complete))await mutate({kind:'visit_scene',area:target.id},{redraw:false});return}
+ if(['place-home','plant-home','water-home','clear-home-plant','clear-home-decor'].includes(a)){
+  const slot=b.dataset.slot,plant=a==='plant-home'||a==='clear-home-plant',clear=a.startsWith('clear'),design=clear?null:b.dataset.design;
+  const pot=plant?gardenView(s,slot,now()):null;
+  if(plant&&pot?.design&&pot.design.id!==design&&!confirm(clear?'Empty this flower pot? You can plant another seed whenever you like.':'Replace your current plant? Its growing time will start again.'))return;
+  const result=await mutate(a==='water-home'?{kind:'water_bed',slot}:{kind:plant?'plant_bed':'place_decor',slot,design});
+  if(result?.ok)message(a==='water-home'?'A little drink for your plant.':clear?'A little space made.':plant?'Planted! It will grow while you’re away.':'Your little nook looks lovely.');else if(result)message(result.reason||'Try again when Hoot is home.');return;
+ }
  if(a==='collect'){collectionFilters.owned='all';collect=b.dataset.value;selected=null;selectedBadge=null;mutate({kind:'collection',collection:collect},{redraw:false});renderPanel(false);return}
  if(a==='pin-item'||a==='pin-badge'){const k=a==='pin-item'?'item':'badge',id=b.dataset.id;await mutate({kind:'pin',pin_kind:k,pin_id:id});return}
 
@@ -351,7 +399,7 @@ $('access-retry').onclick=init;
 if('BroadcastChannel' in window){channel=new BroadcastChannel(platform.storage.broadcast);channel.onmessage=ev=>{if(ev.data==='save'&&ready)refresh()}}
 window.addEventListener('online',()=>{if(!ready)init()});
 init();platform.startOfflineCache(setOfflineStatus);
-setInterval(()=>{if(!ready||!s||document.hidden)return;renderScene();updateTripLive();if(s.trip&&now()>=s.trip.end)refresh()},1000);
+setInterval(()=>{if(!ready||!s||document.hidden)return;renderScene();updateTripLive();updateHomeLive();if(s.trip&&now()>=s.trip.end)refresh()},1000);
 setInterval(()=>{if(ready&&!document.hidden)refresh()},15000);
 setInterval(()=>{if(ready&&!document.hidden)loadWeather()},15*60000);
 setInterval(()=>{if(ready&&s&&!document.hidden&&s.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches){weatherFrame++;drawWorld($('world'),roomId,weather,weatherFrame)}},140);

@@ -4,7 +4,7 @@ import * as Sim from './simulation.mjs';
 const ID=/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,79}$/;
 const keys=(value,names)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(k=>names.includes(k));
 export function applyGameAction(s,act,now,{random=Math.random,extension}={}){
- if(!keys(act,['kind','id','item','action','name','skill','passenger','setting','value','tab','collection','journal','event_id','route','perk','pin_kind','pin_id','outfit','note','reward_ids','area'])||!ID.test(act.id||''))throw Error('Invalid action.');
+ if(!keys(act,['kind','id','item','action','name','skill','passenger','setting','value','tab','collection','journal','event_id','route','perk','pin_kind','pin_id','outfit','note','reward_ids','area','slot','design'])||!ID.test(act.id||''))throw Error('Invalid action.');
  const receipt=s.actionReceipts.find(x=>x.id===act.id);if(receipt){if(receipt.kind!==act.kind)throw Error('Action ID is already used.');return receipt.result;}
  let r;
  switch(act.kind){
@@ -21,7 +21,10 @@ export function applyGameAction(s,act,now,{random=Math.random,extension}={}){
  case 'visit_scene':r=Sim.visitScene(s,act.area,now);break;
  case 'claim_login':r=Sim.claimDailyLogin(s,now);break;
  case 'ack_rewards':r=Sim.acknowledgeRewards(s,act.reward_ids);break;
- case 'tab':if(!['Hoot','Adventures','Quests','Collection','Journal'].includes(act.tab))throw Error('Invalid tab.');s.lastTab=act.tab;r=true;break;
+ case 'place_decor':if(typeof act.slot!=='string'||!(act.design===null||typeof act.design==='string'))throw Error('Invalid furniture choice.');r=Sim.placeHomeDecor(s,act.slot,act.design,now);break;
+ case 'plant_bed':if(typeof act.slot!=='string'||!(act.design===null||typeof act.design==='string'))throw Error('Invalid garden choice.');r=Sim.plantHomeBed(s,act.slot,act.design,now);break;
+ case 'water_bed':if(typeof act.slot!=='string')throw Error('Invalid garden choice.');r=Sim.waterHomeBed(s,act.slot,now);break;
+ case 'tab':if(!['Hoot','Adventures','Quests','Home','Collection','Journal'].includes(act.tab))throw Error('Invalid tab.');s.lastTab=act.tab;r=true;break;
  case 'collection':if(!['Owned','All designs','Badges'].includes(act.collection))throw Error('Invalid collection.');s.lastCollection=act.collection;r=true;break;
  case 'pin':if(!['item','badge'].includes(act.pin_kind)||typeof act.pin_id!=='string')throw Error('Invalid pin.');r=Sim.togglePin(s,act.pin_kind,act.pin_id);break;
  case 'save_outfit':if(typeof act.name!=='string'||!act.name.trim()||act.name.length>36)throw Error('Invalid outfit name.');r=Sim.saveOutfit(s,act.name);break;
