@@ -1,0 +1,93 @@
+name: Hoot local beta (verify web and native fixture)
+on:
+  push:
+    branches: [m4.5-local-beta]
+    paths:
+      - 'pages-next/**'
+      - '.github/workflows/hoot-beta.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hoot-beta-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    if: github.ref == 'refs/heads/m4.5-local-beta' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: pages-next
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Test common engine and release integrity
+        run: |
+          node --test --test-concurrency=1 test/*.test.mjs beta-local/release/test.mjs beta-local/native/updates.test.mjs
+          node beta-local/release/fixture-art.mjs "$RUNNER_TEMP/hoot-ci-fixture-art"
+          HOOT_VERSION=0.4.5-beta.2 HOOT_SOURCE_COMMIT="$GITHUB_SHA" node beta-local/build.mjs --asset-dir "$RUNNER_TEMP/hoot-ci-fixture-art" --out "$RUNNER_TEMP/hoot-local-beta-dist" --ci-fixture
+          HOOT_BETA_TEST_DIR="$RUNNER_TEMP/hoot-local-beta-dist" node --test beta-local/test.mjs
+          node beta-local/release/manifest.mjs verify "$RUNNER_TEMP/hoot-local-beta-dist" ci-fixture local-pwa
+          HOOT_PAGES_RELEASE_APPROVED=yes HOOT_API_ORIGIN=https://hoot-home-api.developmentconnor.workers.dev node scripts/build-pages.mjs
+          node beta-local/release/manifest.mjs verify dist public-code cloud-web
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hoot-web-CI-fixture-not-for-play
+          path: ${{ runner.temp }}/hoot-local-beta-dist
+          retention-days: 7
+          if-no-files-found: error
+  android:
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: pages-next
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare fixture from same commit
+        run: |
+          node beta-local/release/fixture-art.mjs "$RUNNER_TEMP/hoot-ci-fixture-art"
+          HOOT_VERSION=0.4.5-beta.2 HOOT_SOURCE_COMMIT="$GITHUB_SHA" node beta-local/build.mjs --asset-dir "$RUNNER_TEMP/hoot-ci-fixture-art" --out "$RUNNER_TEMP/hoot-local-beta-dist" --ci-fixture
+          cd beta-local/native
+          npm ci --ignore-scripts --no-audit --no-fund
+          node prepare.mjs "$RUNNER_TEMP/hoot-local-beta-dist" ci-fixture
+          npx --no-install cap add android
+          npx --no-install cap sync android
+          node configure-platforms.mjs ci-fixture
+          node seal-native.mjs android/app/src/main/assets/public
+      - name: Install pinned Android SDK and compile debug fixture
+        run: |
+          # Hosted runners do not always have Android tooling preinstalled.
+          export ANDROID_HOME="$RUNNER_TEMP/hoot-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl --fail --silent --show-error --location --retry 2 https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip -o "$RUNNER_TEMP/hoot-sdk-tools.zip"
+          echo "7ec965280a073311c339e571cd5de778b9975026cfcbe79f2b1cdcb1e15317ee  $RUNNER_TEMP/hoot-sdk-tools.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/hoot-sdk-tools.zip" -d "$ANDROID_HOME/cmdline-tools"
+          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --sdk_root="$ANDROID_HOME" --licenses > /dev/null
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-37.0" "build-tools;37.0.0"
+          cd beta-local/native/android
+          ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hoot-android-CI-fixture-debug-not-for-play
+          path: pages-next/beta-local/native/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
+          if-no-files-found: error

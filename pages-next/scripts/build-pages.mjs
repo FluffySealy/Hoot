@@ -1,5 +1,6 @@
 import {readFile,mkdir,cp,readdir,rm,writeFile,lstat} from 'node:fs/promises';
 import {join} from 'node:path';
+import {writeManifest} from '../beta-local/release/manifest.mjs';
 // A deliberate publishing gate. Do not deploy the scaffold or stale v0.1.
 const required=['index.html','app.mjs','style.css','simulation.mjs','hoot-motion.mjs','world.mjs'];
 const source='frontend-reviewed';
@@ -17,3 +18,5 @@ await cp('public/pages-transport.mjs','dist/pages-transport.mjs');
 await cp('public/device-store.mjs','dist/device-store.mjs');
 await writeFile('dist/backend-config.mjs','export const API_ORIGIN='+JSON.stringify(origin)+';\n');
 await writeFile('dist/.nojekyll','');
+
+await writeManifest('dist',{channel:'stable',target:'cloud-web',audience:'public-code',version:process.env.HOOT_VERSION||'0.4.0',commit:process.env.GITHUB_SHA||'local',saveSchema:1});

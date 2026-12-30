@@ -1,0 +1,30 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {pathToFileURL} from 'node:url';import {resolve} from 'node:path';
+const dir=process.env.HOOT_BETA_TEST_DIR;if(!dir)throw Error('Set isolated beta build directory.');const {makeLocalGame,makeBackup,validateBackup}=await import(pathToFileURL(resolve(dir,'local-game.mjs')));
+const Sim=await import(pathToFileURL(resolve(dir,'simulation.mjs')));
+const t=Date.UTC(2027,0,15,12);let serial=0;const act=(kind,args={})=>({id:'action-fixture-'+(++serial),kind,...args});function memory(){let rec;let chain=Promise.resolve();return {transact(fn){const p=chain.then(()=>{const r=fn(rec?structuredClone(rec):undefined);rec=structuredClone(r.record);return r.response});chain=p.catch(()=>{});return p}}}
+const json=async(g,path,o)=>{const r=await g.request(path,o);return {status:r.status,data:await r.json()}};const action=(g,body)=>json(g,'/api/action',{method:'POST',body});
+test('fresh profile plays offline, isolated installs and reload without real user, account, key or network',async()=>{
+ const store=memory(),other=memory();let now=t,g=makeLocalGame({store,clock:()=>now});let a=(await json(g,'/api/save')).data;assert.equal(a.state.totalXP,0);assert.equal(a.state.chatEnabled,false);assert.equal(a.state.inventory.length,3);const p=act('pet');await action(g,p);await action(g,p);assert.equal((await json(g,'/api/save')).data.state.totalXP,2);g=makeLocalGame({store,clock:()=>now});assert.equal((await json(g,'/api/save')).data.state.totalXP,2);assert.equal((await json(makeLocalGame({store:other,clock:()=>now}),'/api/save')).data.state.totalXP,0);assert.equal((await action(g,act('chat_switch',{value:true}))).status,400);assert.equal((await json(g,'/api/weather')).data.available,false)
+});
+test('offline trip continues after application restart and settles exactly once across concurrent tabs',async()=>{
+ const store=memory();let now=t,g=makeLocalGame({store,clock:()=>now});let a=await action(g,act('depart',{route:'garden-gate',skill:'Run',passenger:null}));assert.equal(a.data.result,true);now+=300000;const next=makeLocalGame({store,clock:()=>now});const outcomes=await Promise.all([json(g,'/api/save'),json(next,'/api/save')]);assert.equal(outcomes.filter(x=>x.data.returned).length,1);assert.ok(outcomes.every(x=>x.data.state.totalXP===10&&x.data.state.trip===null));assert.equal((await json(next,'/api/save')).data.state.completedTrips.length,1)
+});
+test('backup/restore round-trips local save and refuses cloud or damaged backups',async()=>{
+ const store=memory(),g=makeLocalGame({store,clock:()=>t});await action(g,act('pet'));let s=(await json(g,'/api/save')).data.state,backup=makeBackup(s);
+ await action(g,act('pet'));assert.equal((await json(g,'/api/save')).data.state.totalXP,4);
+ let restored=await json(g,'/api/local-restore',{method:'POST',body:backup});assert.equal(restored.status,200);assert.equal(restored.data.state.totalXP,2);assert.equal(restored.data.state.inventory.length,3);
+ assert.throws(()=>validateBackup(s,t));assert.throws(()=>validateBackup({...backup,state:{...s,chatEnabled:true}},t));assert.throws(()=>validateBackup({...backup,state:{...s,totalXP:-500}},t));assert.equal((await json(g,'/api/local-restore',{method:'POST',body:{format:'hoot-local-beta/v1',state:{...s,chatEvents:[{xp:999}]}}})).status,400);assert.equal((await json(g,'/api/save')).data.state.totalXP,2)
+});
+test('upgrade retains active trip, possessions and journal; imported old-format backup restores on a fresh install',async()=>{
+ const store=memory();let now=t,g=makeLocalGame({store,clock:()=>now});
+ await action(g,act('pet'));
+ await action(g,act('depart',{route:'garden-gate',skill:'Run',passenger:null}));
+ const old=(await json(g,'/api/save')).data.state,backup=makeBackup(old);assert.ok(old.trip);
+ now+=300000;
+ const upgraded=makeLocalGame({store,clock:()=>now}),state=(await json(upgraded,'/api/save')).data.state;
+ assert.equal(state.totalXP,12);assert.equal(state.trip,null);assert.equal(state.completedTrips.length,1);assert.ok(state.inventory.length>=3);
+ const newInstall=makeLocalGame({store:memory(),clock:()=>now}),restored=await json(newInstall,'/api/local-restore',{method:'POST',body:backup});
+ assert.equal(restored.status,200);assert.equal(restored.data.state.totalXP,12);assert.equal(restored.data.state.trip,null);
+ assert.deepEqual(restored.data.state.inventory,state.inventory);
+ assert.equal(restored.data.state.completedTrips.length,1);
+});
