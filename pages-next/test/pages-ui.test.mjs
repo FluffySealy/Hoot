@@ -69,6 +69,10 @@ test('actual Pages UI: anonymous gate, one-time pairing, all protected art, clou
   await page.locator('#menu-btn').click();assert.match(await page.locator('#panel').textContent(),/Level 3/);
   await page.locator('#panel [data-action=pet]').click();await page.waitForFunction(()=>document.getElementById('panel').textContent.includes('345 lifetime XP'));
   assert.equal(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json).totalXP,345);
+  await page.locator('[data-tab=Quests]').click();await page.locator('#panel [data-action=claim-login]').click();
+  await page.locator('#reward-dialog[open]').waitFor({state:'visible'});assert.match(await page.locator('#reward-total').textContent(),/4 XP/);
+  await page.locator('#reward-dismiss').click();await page.locator('#reward-dialog').waitFor({state:'hidden'});
+  assert.match(await page.locator('#panel').textContent(),/Collected today/);
   const exchanges=paths.filter(p=>p.path==='/api/pages/exchange'&&p.method==='POST').length;
   await page.reload();await page.locator('#home').waitFor({state:'visible',timeout:12000});
   assert.equal(paths.filter(p=>p.path==='/api/pages/exchange'&&p.method==='POST').length,exchanges);

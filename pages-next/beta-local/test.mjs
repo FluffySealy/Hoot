@@ -28,3 +28,12 @@ test('upgrade retains active trip, possessions and journal; imported old-format 
  assert.deepEqual(restored.data.state.inventory,state.inventory);
  assert.equal(restored.data.state.completedTrips.length,1);
 });
+
+test('M5 daily gifts and receipt acknowledgment are atomic across two local tabs and survive export/restart',async()=>{
+ const store=memory();let now=t;let first=makeLocalGame({store,clock:()=>now}),second=makeLocalGame({store,clock:()=>now});
+ const [a,b]=await Promise.all([action(first,act('claim_login')),action(second,act('claim_login'))]);assert.equal([a,b].filter(x=>x.data.result.ok).length,1);
+ let state=(await json(first,'/api/save')).data.state;assert.equal(state.totalXP,4);assert.equal(state.inventory.length,4);assert.equal(Sim.pendingRewards(state).length,1);
+ const receipt=Sim.pendingRewards(state)[0].id;await action(second,act('ack_rewards',{reward_ids:[receipt]}));first=makeLocalGame({store,clock:()=>now});state=(await json(first,'/api/save')).data.state;
+ assert.equal(Sim.pendingRewards(state).length,0);assert.equal(state.totalXP,4);assert.equal(validateBackup(makeBackup(state),now).daily.loginDays,1);
+ now+=86400000;await action(first,act('daily_open'));assert.equal((await action(first,act('claim_login'))).data.result.ok,true);assert.equal((await json(second,'/api/save')).data.state.totalXP,8);
+});

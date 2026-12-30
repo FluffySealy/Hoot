@@ -23,7 +23,7 @@ function harnessDOM(){
   getAttribute(k){return this.attributes[k]??this[k]??null}
   replaceChildren(...c){this.children=c;this.textContent='';this.innerHTML=''}
   append(c){this.children.push(c)}
-  remove(){}focus(){}scrollIntoView(){}
+  remove(){}focus(){}scrollIntoView(){}showModal(){this.open=true}close(){this.open=false}
   querySelector(q){if(q==='img')return this.image??=(new Element());if(q==='button')return new Element();return null}
   getContext(){return new Proxy({},{get:(target,p)=>target[p]??(()=>{}),set:(target,p,v)=>(target[p]=v,true)})}
  }
@@ -71,6 +71,13 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'learn-perk',perk:'quick-feet'}})}});
   let state=JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
   assert.ok(state.perks.includes('quick-feet'));assert.equal(state.totalXP,345);
+  assert.equal(dom.el('reward-dialog').open,true);assert.match(dom.el('reward-list').innerHTML,/First Trick/);
+  await dom.el('reward-dismiss').onclick();assert.equal(dom.el('reward-dialog').open,false);
+  await dom.el('tabs').dispatch('click',{target:{closest:()=>({dataset:{tab:'Quests'}})}});
+  assert.match(dom.el('panel').innerHTML,/A little affection/);assert.match(dom.el('panel').innerHTML,/1 of 3|1 \/ 3/);
+  await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'claim-login'}})}});
+  assert.equal(dom.el('reward-dialog').open,true);assert.match(dom.el('reward-list').innerHTML,/daily welcome gift/);assert.match(dom.el('reward-total').textContent,/4 XP/);
+  await dom.el('reward-dismiss').onclick();assert.equal(dom.el('reward-dialog').open,false);
   await dom.el('tabs').dispatch('click',{target:{closest:()=>({dataset:{tab:'Adventures'}})}});
   assert.match(dom.el('panel').innerHTML,/Cloud Observatory/);assert.match(dom.el('panel').innerHTML,/Level 22/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{route:'orchard-lane'}})}});
