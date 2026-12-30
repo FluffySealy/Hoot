@@ -19,7 +19,7 @@ test('all 57 actual original atlas cells supply finite, in-range independent wea
    assert.ok(p.w>0&&p.h>0&&p.x>-100&&p.x<192&&p.y>-160&&p.y<208);
    assert.ok(p.x+p.w<235&&p.y+p.h<216);
   }
-  assert.ok(r.bootL.x<r.bootR.x);assert.ok(r.toeClip.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=192&&y>=0&&y<=208));assert.ok(r.head.beanie.origin?.includes('90%'));assert.ok(r.face.specs.w/r.face.specs.h<3);assert.ok(Number.isFinite(r.strap.start.x)&&Number.isFinite(r.strap.end.y));
+  assert.ok(r.bootL.x<r.bootR.x);assert.ok(r.toeClip.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=192&&y>=0&&y<=208));assert.ok(r.head.beanie.origin?.includes('79%'));assert.ok(r.face.specs.w/r.face.specs.h<3);assert.ok(Number.isFinite(r.strap.start.x)&&Number.isFinite(r.strap.end.y));
   for(const poly of r.foreground)assert.ok(poly.length>=3&&poly.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=192&&y>=0&&y<=208));
  }
  for(const [name,pose] of Object.entries(POSES)){
@@ -98,3 +98,31 @@ test('reviewed renderer puts wardrobe and foreground masks in the same original 
 });
 
  test('the wearable-only texture follows the front/side frame while the inventory art stays unchanged',()=>{const n=outfit();n.body.dataset.shape='cardigan';dressWardrobeFrame(n,0,0);assert.equal(n.body.dataset.side,'0');dressWardrobeFrame(n,1,3);assert.equal(n.body.dataset.side,'1');dressWardrobeFrame(n,2,3);assert.equal(n.body.dataset.side,'-1');n.face.dataset.shape='monocle';dressWardrobeFrame(n,1,0);assert.match(n.face.style.transform,/scaleX\(-1\)/);dressWardrobeFrame(n,2,0);assert.doesNotMatch(n.face.style.transform,/scaleX/);});
+
+test('actual neutral sprite contacts constrain hat brim, full shoulder and short individual wellies',()=>{
+ const r=wardrobeFrame(0,0),{rimX,rimY,hatWidth,bellyX,bellyW,footLandmarks}=r.anatomy;
+ assert.deepEqual([rimX,rimY,hatWidth,bellyX,bellyW],[94.5,61,140,97,115]);
+ const b=r.head.beanie;assert.equal(b.x+b.w/2,rimX);assert.equal(b.y+b.h,rimY);
+ assert.equal(r.head['wizard-hat'].y+r.head['wizard-hat'].h,rimY);
+ assert.ok(r.body.cardigan.w>=145&&r.body.cardigan.w<=152);
+ assert.ok(r.body.cardigan.y>=106&&r.body.cardigan.y<=111);
+ assert.ok(r.body.cardigan.y+r.body.cardigan.h>=179&&r.body.cardigan.y+r.body.cardigan.h<=185);
+ for(const [boot,landmark] of [[r.bootL,footLandmarks[0]],[r.bootR,footLandmarks[1]]]){
+  assert.equal(boot.x+boot.w/2,landmark[0]);assert.equal(boot.y+boot.h,landmark[1]+1);
+  assert.equal(boot.w,landmark[2]-6);assert.ok(boot.h>=21&&boot.h<=24)
+ }
+});
+
+test('crown seats and belly taper use independently measured contacts throughout every original cell',()=>{
+ const occupied=[6,8,8,4,5,8,6,6,6],seen=new Set();
+ for(let r=0;r<occupied.length;r++)for(let c=0;c<occupied[r];c++){
+  const f=wardrobeFrame(r,c),a=f.anatomy;
+  assert.equal(f.head.beanie.x+f.head.beanie.w/2,a.rimX);assert.ok(Math.abs(f.head.beanie.y+f.head.beanie.h-a.rimY)<1e-8);
+  assert.ok(a.hatWidth>=110&&a.hatWidth<=150);assert.ok(a.bellyW>=70&&a.bellyW<=145);
+  assert.ok(Math.abs(f.knitFit.variance)<=.12&&Math.abs(f.knitFit.shift)<=.12);
+  seen.add(JSON.stringify(f.knitFit));
+ }
+ assert.ok(seen.size>30);
+ const n=outfit();n.body.dataset.shape='cardigan';dressWardrobeFrame(n,0,0);const before=n.body.style['--knit-shift'];
+ dressWardrobeFrame(n,1,3);assert.notEqual(n.body.style['--knit-shift'],before);
+});

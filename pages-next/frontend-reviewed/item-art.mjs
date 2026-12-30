@@ -69,6 +69,25 @@ export function polishIcon(id){
 // Worn-only tailored textures derived from the approved inventory artwork.
 // They do not replace the collectible images in Bag / collection.
 const TAILORED_CARDIGANS=Object.freeze({"fern:0":[0,[22,40,233,216]],"fern:1":[6,[25,40,231,216]],"blackberry:0":[1,[22,40,233,216]],"blackberry:1":[7,[25,40,231,216]],"marigold:0":[2,[22,40,233,216]],"marigold:1":[8,[25,40,231,216]],"kingfisher:0":[3,[22,40,233,216]],"kingfisher:1":[9,[25,40,231,216]],"midnight:0":[4,[22,40,233,216]],"midnight:1":[10,[25,40,231,216]],"aurora:0":[5,[22,40,233,216]],"aurora:1":[11,[25,40,231,216]]});
-function fittedCardiganCell(id,side){const a=TAILORED_CARDIGANS[id.replace(/-cardigan$/,'')+':'+side];if(!a)return '';const [n,[l,t,r,b]]=a,w=r-l,h=b-t,x=n%4*256+l,y=Math.floor(n/4)*256+t;return '<span aria-hidden="true" class="item-atlas detail-sprite fit-cardigan-'+side+'" style="--detail-image:url(./assets/m5-tailored-cardigans.webp);--detail-size:'+(1024/w*100)+'% '+(1024/h*100)+'%;--detail-pos:'+(x/(1024-w)*100)+'% '+(y/(1024-h)*100)+'%;--detail-ratio:'+w+'/'+h+'"></span>'}
+// Row-wise wool fitting: keep the original collar, embroidery and hem, but
+// bend the fabric to the rounded belly instead of flattening it into a board.
+// These strip widths run from shoulder to waist, tapering around the original
+// owl's measured lower body. Each band samples the actual cropped texture.
+export function cardiganBandScale(t,side=0){
+ const points=side?[1,1,.99,.97,.94,.90,.84,.79,.76]:[1,1,1,.99,.96,.91,.84,.77,.74];
+ const f=Math.max(0,Math.min(8,t*8)),i=Math.min(7,Math.floor(f));
+ return points[i]+(points[i+1]-points[i])*(f-i);
+}
+function fittedCardiganCell(id,side){
+ const a=TAILORED_CARDIGANS[id.replace(/-cardigan$/,'')+':'+side];if(!a)return '';
+ const [n,[l,t,r,b]]=a,w=r-l,h=b-t,x=n%4*256+l,y=Math.floor(n/4)*256+t;
+ const strips=24;let html='';
+ for(let i=0;i<strips;i++){
+  const start=Math.round(i*h/strips),end=Math.min(h,Math.round((i+1)*h/strips)+2),sh=end-start;
+  const t=(start+sh/2)/h,scale=cardiganBandScale(t,side),cx=50+(side?1.5*(1-start/h):0),weight=Math.max(0,(t-.40)/.60)*100;
+  html+='<span class="cardigan-knit-band" style="left:calc('+(cx-scale*50)+'% + var(--knit-shift,0) * '+weight+'% - var(--knit-variance,0) * '+weight/2+'%);top:'+(start/h*100)+'%;width:calc('+(scale*100)+'% + var(--knit-variance,0) * '+weight+'%);height:'+(sh/h*100)+'%;--detail-image:url(./assets/m5-tailored-cardigans.webp);--detail-size:'+(1024/w*100)+'% '+(1024/sh*100)+'%;--detail-pos:'+(x/(1024-w)*100)+'% '+((y+start)/(1024-sh)*100)+'%"></span>';
+ }
+ return '<span aria-hidden="true" class="fit-cardigan-'+side+'">'+html+'</span>';
+}
 export function fittedCardiganArt(id){return fittedCardiganCell(id,0)+fittedCardiganCell(id,1)}
 export const SPECTACLE_PATCH_IMAGE='url(./assets/m5-fitted-spectacle-base.webp)';
