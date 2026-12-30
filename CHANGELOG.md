@@ -90,3 +90,8 @@ M5 daily quests/login reward rituals, reward receipt popup, feather particles, h
 
 ### Standalone web beta 0.5.0-beta.6 — 30 December 2026
 - Published user-selected soundscape from e8ea13771a212e6db08e8dcbb2e6b579c28041eb at the existing account-free PWA origin. Live manifest, integrated sound bank, cue table, controller, music, shell and service worker all matched SHA-256. The bank is 281,643 bytes, SHA256 b3bfc5fb7fa9a49c58e23c6a580f98962a273a6dfddc5798a459fd62a8a2b61b; the reviewed Pages asset fetch was independently tested against the live game. The developer native bundle is prepared, awaiting same-commit compiled CI shell and signature verification.
+
+### M5.5 audio release on all targets — 30 December 2026
+- Paired reviewed Worker/Pages deployment run 52739391216 succeeded from main 734a0e7da62e70db111c7cd1ce6b7eb3ff318c9a. GitHub Pages version 0.5.0-beta.6 and live bank/renderer/cues/credits verified; existing owner cloud status unchanged. Web, Android and unsigned iOS simulator CI run 52738932407 all passed.
+- Signed Android developer beta 0.5.0-beta.6 delivered, package `com.hoot.developerbeta`, versionCode 50006, source e8ea13771a212e6db08e8dcbb2e6b579c28041eb. Exact CI unsigned shell artifact digest verified; sealed 36 bundle files, including actual eleven-cue sound bank. APK SHA256 77e0f0e7e966b9e7a40215d940b940c750c3df843fddc0344c11ce2d4e4bb96c, same developer certificate as beta.5, signatures v2/v3 verified. Update notice records actual delivered release. Real handset audio and in-place update remain test gates; no original real save modified.
+- Next user feedback: refresh flatter late-M4 wearable/toy sprites to the detailed style of Firefly and Harvest Moon seasonal art, preserving all catalogue IDs and the original Hoot sprite.
