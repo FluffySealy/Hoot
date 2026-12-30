@@ -4,7 +4,7 @@ Hoot is currently a testing beta, not a Google Play release. It works without a 
 
 ## Option A — Native application (APK)
 
-1. Get the signed Android APK from the project owner or the original Hoot delivery. The current signed developer beta is 0.5.0-beta.7, package `com.hoot.developerbeta`. Legacy signed 0.4.5-beta.4 uses the separate package `com.hoot.localbeta`. Do not use public GitHub CI fixtures, unsigned packaging shells or random third-party APKs.
+1. Get the signed Android APK from the project owner or the original Hoot delivery. The current signed developer beta is 0.5.0-beta.8, package `com.hoot.developerbeta`. Legacy signed 0.4.5-beta.4 uses the separate package `com.hoot.localbeta`. Do not use public GitHub CI fixtures, unsigned packaging shells or random third-party APKs.
 2. Download the file to your phone. Tap it in Downloads or your Files app and choose Install.
 3. If Android asks whether the source (for example, Files or your browser) may install unknown apps, only allow the specific trusted source for this installation. Review the prompt, then return to the APK. Do not disable Play Protect or override a safety warning for an untrusted file.
 4. Launch **Hoot Beta** from the app drawer. A fresh installation starts at Level 1 and saves automatically on that device. Live weather in newer builds is optional and does not require a ChatGPT account. An earlier beta.2 APK can be upgraded with beta.4: package ID and signing certificate match, versionCode 40504 is higher than 40502. The owner has successfully tested beta.2 → beta.4 on Android and confirmed progress was retained. Keep backups and test subsequent release upgrades as well.

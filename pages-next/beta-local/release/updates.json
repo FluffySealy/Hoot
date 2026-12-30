@@ -12,11 +12,11 @@
   "publicAndroid": null,
   "ios": null,
   "developerAndroid": {
-    "version": "0.5.0-beta.7",
+    "version": "0.5.0-beta.8",
     "appId": "com.hoot.developerbeta",
     "delivery": "private-owner",
-    "commit": "e631c42633986ccda3a696225a221a932822a9e7",
+    "commit": "08c3d3bbe26c2e115142b12b7c519500ee451fed",
     "saveSchema": 1,
-    "sha256": "e7433d36ccdaa4ad516cfa62233edede191692a1dd7743c523136bc9a8a6a45a"
+    "sha256": "ffd3cd9ff01bc5407acff07264c2626214486d4c8b96739ad830a409a8045446"
   }
 }
