@@ -1,6 +1,6 @@
 # Install Hoot on iPhone or iPad
 
-The current Apple beta (0.5.0-beta.9 at the time of this review) is an account-free, installable **Safari web app (PWA)**. It does not need an Apple Developer subscription, a ChatGPT login, TestFlight, or an App Store download. There is no signed native iOS IPA yet.
+The current Apple beta (0.5.0-beta.10 at the time of this review) is an account-free, installable **Safari web app (PWA)**. It does not need an Apple Developer subscription, a ChatGPT login, TestFlight, or an App Store download. There is no signed native iOS IPA yet.
 
 ## Install
 1. On your iPhone or iPad, open [Hoot Offline Home](https://hoot-offline-home.humanelatch6.chatgpt.site/) in **Safari** while connected to the internet.
@@ -18,12 +18,14 @@ Official instructions: [iPhone](https://support.apple.com/en-gb/guide/iphone/iph
 - Browser/OS storage may be cleared (e.g. manual deletion or storage pressure); do not treat local-only save data as a guaranteed permanent backup.
 
 ### Move a save from Android, desktop or another Apple device
-1. In the source standalone game, open Menu → Hoot → Settings → Export save.
+1. In the source standalone game, open Menu → Hoot → Settings → Export local backup.
 2. Keep the exported JSON in Files, iCloud Drive, or another location outside the game. Verify that it exists.
-3. In the destination installed Hoot, open Settings → Restore local backup, select the JSON and confirm. If you already have a local game there, export it first; restore replaces it, rather than merging games.
+3. In the destination installed Hoot, open Settings → Preview & restore, select the JSON, review the progress preview, and confirm. If you already have a local game there, export it first; restore replaces it, rather than merging games.
 4. Verify XP, inventory and journal. The cloud Home save is independent and is not currently importable here.
 
 ## If anything goes wrong
 Use the exact public URL in Safari, not the authenticated GitHub Pages cloud Home. If the cache is not ready, reconnect, reopen the app and check Settings again. If Safari offers only a bookmark, check the current iOS/iPadOS Home Screen web-app options. Report the Hoot version, OS version and what the Settings status says rather than repeatedly deleting the app. If the game is still playable, export your save before troubleshooting.
 
 A future native iOS build can reuse the same game core and backup format, but will need signed distribution. TestFlight is not required for this web-app beta.
+
+The Settings export timestamp confirms an export was requested, not that you kept the file. Verify the JSON exists outside Hoot. On a desktop browser, Menu → Hoot → Settings → Desk companion opens a small window or switches the same tab to compact view; it uses the same browser save. Full view restores the normal layout. This is not a native operating-system widget.
