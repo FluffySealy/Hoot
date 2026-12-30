@@ -130,7 +130,19 @@
 .atlas-sleep{background-image:var(--sleep-atlas,none)}.scene.sleeping .shelf-plushie .atlas-sleep{animation:plush-sleep 5s ease-in-out infinite}.home.reduced .shelf-plushie .atlas-sleep{animation:none!important}
 /* Final M4: small hand-authored pixel props and outfit layers. */
 .pixel-prop{display:block;width:100%;height:100%;filter:drop-shadow(1px 2px 0 #39281d70);image-rendering:pixelated}
-.owl-body .pixel-wear{background:none!important;aspect-ratio:1}
+.detail-sprite{background-image:var(--detail-image);background-size:var(--detail-size);background-position:var(--detail-pos);aspect-ratio:var(--detail-ratio,1);image-rendering:pixelated}
+.owl-body .detailed-wear{background:none!important}
+.owl-body .detailed-wear .detail-sprite{width:100%;height:100%;aspect-ratio:auto}
+#wear-head.detailed-wear[data-shape="beanie"]{left:13%;top:-26%;width:74%;height:51%;aspect-ratio:auto}
+#wear-face.detailed-wear[data-shape="specs"]{left:18%;top:33%;width:60%;height:19%}
+#wear-face.detailed-wear[data-shape="monocle"]{left:20%;top:28%;width:34%;height:31%}
+#wear-body.detailed-wear[data-shape="cardigan"]{left:10%;bottom:8%;width:80%;height:44%}
+#wear-neck.detailed-wear[data-shape="bowtie"]{left:31%;top:51%;width:38%;height:17%}
+#wear-back.detailed-wear{left:70%;top:52%;width:32%;height:29%}
+#wear-feet.detailed-wear{left:24%;bottom:0%;width:52%;height:23%}
+#wear-pin.detailed-wear{left:63%;top:55%;width:15%;height:17%}
+.detail-item-preview{width:78px;height:78px;display:grid;place-items:center;background:#35291e;border:1px solid #9d8059;border-radius:9px;margin:0 auto 8px;font-size:2rem}
+.detail-item-preview .item-atlas,.detail-item-preview .sprite-wrapper{width:76px;height:76px;max-width:100%;display:block}
 #wear-back{left:66%;top:49%;width:39%;z-index:1;transform:rotate(12deg)}
 #wear-feet{left:20%;bottom:-3%;width:60%;height:37%;z-index:5}
 #wear-face{left:15%;top:18%;width:70%;height:40%;z-index:5}
