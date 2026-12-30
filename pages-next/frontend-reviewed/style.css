@@ -231,3 +231,104 @@
 .backup-box{border-top:1px solid #80674d;margin-top:12px;padding-top:8px}
 .backup-box .actions button,.desk-settings .actions button{flex:1;min-height:44px}
 @media(max-width:300px){.desk-companion .controls button span{display:none}.desk-companion .cards{grid-template-columns:1fr}}
+
+/* M5 visual polish — small handmade pixel illustrations inside accessible controls. */
+.polish-icon{display:inline-flex;width:1.6em;height:1.6em;align-items:center;justify-content:center;vertical-align:middle;flex:0 0 auto}
+.polish-icon .polish-icon-art{display:block;width:100%;height:100%;flex-shrink:0;image-rendering:pixelated}
+.illustrated-button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.illustrated-button .polish-icon{width:26px;height:26px}
+.controls #bag-btn{display:flex;align-items:center;justify-content:center;gap:5px}
+.controls #bag-btn .polish-icon{width:28px;height:28px;margin:-4px 0}
+.controls #bag-btn .polish-icon .polish-icon-art{display:block;width:100%;height:100%}
+.reward-dismiss{display:flex;align-items:center;justify-content:center;gap:10px;min-height:51px;color:#2b3722!important;font-size:1.05rem!important;letter-spacing:.02em;background:linear-gradient(#b9cc91,#8ca96b)!important;border:2px solid #cfdbab!important;box-shadow:0 3px 0 #4a6038!important}
+.reward-dismiss .polish-icon{width:31px;height:31px}
+.reward-dismiss:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #4a6038!important}
+.quest-icon{flex:0 0 52px;height:52px;background:linear-gradient(#725940,#59432f)}
+.quest-icon .polish-icon{width:45px;height:45px}
+.quest-big-icon{padding:0;flex:0 0 58px}.quest-big-icon .polish-icon{width:58px;height:58px}
+.reward-row-icon .polish-icon{width:31px;height:31px}
+.route-tile{grid-template-columns:50px minmax(0,1fr) 25px;min-height:73px}
+.route-icon .polish-icon,.route-head .symbol .polish-icon{width:48px;height:48px}
+.route-icon .polish-icon{border-radius:6px;background:#5b483444;filter:drop-shadow(0 1px 1px #25190b99)}
+.route-locked .route-icon{filter:saturate(.65)}
+.route-tile b .polish-icon{width:25px;height:25px}
+.route-head{display:flex;align-items:center;gap:9px}
+.season-list>div>span{display:flex;align-items:center;gap:5px}.season-list .polish-icon{width:28px;height:28px}
+.ritual-links .polish-icon{width:27px;height:27px}
+.skill-practice{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #8eae74;border-radius:10px;background:linear-gradient(130deg,#475b3a,#383e2c);margin:-4px 0 13px;color:#eacfa0}
+.practice-art{flex:0 0 51px;height:51px}.practice-art .polish-icon{width:100%;height:100%}
+.skill-practice>div:last-child{flex:1;min-width:0}
+.skill-practice strong{display:block;color:#e7efc5;font-size:.86rem}.skill-practice p{margin:3px 0;color:#e5d5b0;font-size:.78rem;line-height:1.35}.skill-practice small{color:#d6cda9;font-size:.68rem;line-height:1.25;display:block}
+.trait-intro{color:#d0bd98!important;margin:0 0 8px!important;font-size:.79rem!important}
+.progress-cards{display:grid;gap:7px;margin:0 0 10px}
+.progress-trait{display:grid;grid-template-columns:55px minmax(0,1fr);gap:10px;align-items:center;padding:9px;border:1px solid #a09165;border-radius:10px;background:linear-gradient(135deg,#45593b,#3c3629);box-shadow:0 2px 0 #2b271b}
+.interest-traits .progress-trait{background:linear-gradient(135deg,#624830,#403427);border-color:#9e7950}
+.trait-art{width:55px;height:55px;background:#342d219c;border:1px solid #aa986b;border-radius:8px;display:grid;place-items:center}
+.trait-art .polish-icon{width:49px;height:49px;filter:drop-shadow(0 2px 0 #30231355)}
+.trait-head{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.trait-head strong{font:700 1rem Georgia,serif;color:#f6e0ac}
+.trait-number{font-weight:700;font-size:.83rem;text-align:center;min-width:29px;padding:4px 7px;border-radius:7px;border:1px solid #bdc88d;color:#e9ecc1;background:#4b613b}
+.interest-traits .trait-number{background:#775735;color:#f9e1ab;border-color:#c9a875}
+.trait-main p{font-size:.76rem;line-height:1.36;margin:3px 0!important;color:#e4d5b1}
+.perk-card{grid-template-columns:minmax(0,1fr) auto 30px;gap:7px;padding:10px}
+.perk-card .perk-seal{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:7px;background:#302717aa;border:1px solid #83694d}
+.perk-seal .polish-icon{width:26px;height:26px}
+.perk-state{display:inline-block;margin-top:7px;padding:3px 6px;font-size:.68rem;font-weight:700;border:1px solid #9d835d;border-radius:5px;color:#e0cfb2;background:#393025}
+.perk-learned{background:linear-gradient(115deg,#4f7041,#3a5635);border:2px solid #b4cd87;box-shadow:inset 0 0 0 1px #6e945b,0 2px 0 #293d25}
+.perk-learned strong{color:#f0f0b5;font-size:1.02rem}
+.perk-learned .perk-state{color:#dfefbd;background:#47723d;border-color:#cbd99a}
+.perk-learned button{color:#edf1ce;background:#577746;border:1px solid #a6be80}
+.perk-learned .perk-seal{background:#46633b;border-color:#b5cf84}
+.perk-available{border-color:#d7b36e;background:linear-gradient(115deg,#6a552f,#4c3b29)}
+.perk-available .perk-state{color:#f8d996;background:#695031;border-color:#d7b36e}
+.perk-locked .perk-seal{opacity:.85}
+.perk-locked{background:#372a22;border-color:#6f5946}
+.perk-locked p{color:#bfae96}
+.home-place-picker,.home-zone{margin:12px 0;padding:12px 10px;border:1px solid #9e835a;border-radius:12px;background:#423429;box-shadow:0 2px 0 #30271e}
+.home-zone-title{display:flex;align-items:center;gap:8px;margin:0 0 10px!important;font:700 1.05rem Georgia,serif;color:#f5db9e}
+.home-zone-title>span{flex:0 0 25px;height:25px;display:grid;place-items:center;background:#8a6b45;color:#ffe3a9;border:1px solid #b89c65;border-radius:7px;font:700 .76rem Georgia,serif}
+.home-room-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.home-room-card{position:relative;display:flex;flex-direction:column;align-items:stretch;padding:0;border:1px solid #a68b5c;border-radius:8px;background:#514132;color:#e8d9b6;overflow:hidden;text-align:left;min-width:0}
+.home-room-card img{width:100%;height:72px;display:block;object-fit:cover;object-position:50% 42%;image-rendering:pixelated;border-bottom:1px solid #a68b5c}
+.home-room-card span:not(.polish-icon,.polish-icon-art){padding:6px;font-size:.75rem;min-width:0}
+.home-room-card strong,.home-room-card small{display:block;line-height:1.2;white-space:normal}.home-room-card small{margin-top:3px;color:#d9c6a1;font-size:.67rem}
+.home-room-card.selected{border:2px solid #c7d59a;background:#4e6641;box-shadow:0 0 0 1px #738c52}
+.home-room-card.selected strong{color:#edf0c2}
+.room-card-locked img{filter:saturate(.55) brightness(.78)}
+.home-room-card>.polish-icon{position:absolute;top:5px;right:5px;width:26px;height:26px;background:#382b20bd;border:1px solid #b59663;border-radius:6px}
+.home-room-summary{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:9px 12px;background:linear-gradient(120deg,#585b3b,#483928);border:1px solid #b2a576;border-radius:10px;margin:9px 0 12px;box-shadow:0 2px 0 #30271b}
+.home-room-summary h2{margin:0 0 4px;font-size:1.12rem;color:#e9dda8}.home-room-summary small{color:#d9d6a5;font-size:.75rem}
+.home-zone-furnish{background:linear-gradient(145deg,#554333,#392a21)}.home-zone-grow{background:linear-gradient(145deg,#435b3b,#333d2b);border-color:#9ab57b}
+.home-zone-grow .home-zone-title{color:#dce5b1}.home-zone-grow .home-zone-title>span{background:#587747;border-color:#a8ba82;color:#edf0c6}
+.home-zone>p{margin:2px 0 10px;font-size:.79rem}
+.home-corner-tabs{display:flex;gap:6px}.home-corner-tabs button{flex:1;padding:8px 5px!important;min-height:36px}.home-corner-tabs button.selected{color:#e6edc2;background:#4e6339;border-color:#b0c58b}
+.home-zone .home-slot{margin:8px 0 0;background:#30261ecc}
+.home-zone-grow .home-slot{background:#35412dd9;border-color:#839b6a}
+.home-zone-neighbours{margin-top:15px;padding:11px 10px 10px;border:1px solid #ada16d;border-radius:12px;background:linear-gradient(145deg,#4a5c38,#3d392a)}
+.home-zone-neighbours .wildlife-panel{border:0;background:transparent;padding:0;margin:0}
+.home-zone-neighbours .home-zone-title>span{background:#586f3d;border-color:#a2ba79}
+.home-zone-neighbours .wildlife-panel>.eyebrow{display:none}
+@media (min-width:500px){.progress-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.home-room-card img{height:86px}}
+@media(max-width:360px){.route-tile{grid-template-columns:42px minmax(0,1fr) 22px;padding:8px}.route-icon .polish-icon{width:40px;height:40px}.perk-card{grid-template-columns:minmax(0,1fr) auto 25px;padding:8px;gap:4px}.perk-card button{max-width:91px}.perk-card .perk-seal{width:25px;height:25px}.perk-seal .polish-icon{width:23px;height:23px}.trait-art,.trait-art .polish-icon{width:45px;height:45px}.progress-trait{grid-template-columns:45px minmax(0,1fr);gap:7px}.trait-head strong{font-size:.93rem}}
+.desk-companion #bag-btn>.polish-icon{width:24px;height:24px}
+@media(max-width:300px){.desk-companion #bag-btn>.polish-icon{display:none}.desk-companion #bag-btn>span:last-child{display:inline}}
+/* Pose-synchronised wardrobe. Each layer lives in the same original-cell
+   transform as Hoot; physical anchors update with the sprite's frame clock. */
+.owl-body{isolation:isolate}
+.owl-body #owl-img{z-index:2}
+.owl-body #wear-back{z-index:1}
+.owl-body #wear-body{z-index:3}
+.owl-body #wear-neck{z-index:4}
+.owl-body #wear-pin{z-index:5}
+.owl-body #wear-feet{z-index:7;inset:0;width:100%;height:100%;aspect-ratio:auto;transform:none}
+.owl-body #wear-face{z-index:8}
+.owl-body #wear-head,.owl-body #hat{z-index:9}
+.owl-body .wear-layer{aspect-ratio:auto;will-change:transform}
+.owl-body .wear-layer.atlas-wear:not(.detailed-wear){background-size:var(--season-size,400% 400%);background-position:var(--season-pos,0% 0%)}
+.owl-body .hoot-wear-foreground{position:absolute;inset:0;z-index:6;pointer-events:none;background-image:var(--hoot-atlas,none);background-size:800% 900%;background-repeat:no-repeat;image-rendering:pixelated}
+.rig-boot{position:absolute;display:block;overflow:hidden;transform-origin:50% 50%;pointer-events:none}
+.rig-boot-left{left:var(--boot-l-left);top:var(--boot-l-top);width:var(--boot-l-width);height:var(--boot-l-height);transform:rotate(var(--boot-l-angle))}
+.rig-boot-right{left:var(--boot-r-left);top:var(--boot-r-top);width:var(--boot-r-width);height:var(--boot-r-height);transform:rotate(var(--boot-r-angle))}
+.owl-body .rig-boot .detail-sprite{position:absolute;width:200%;height:100%}
+.rig-boot-left .detail-sprite{left:0}
+.rig-boot-right .detail-sprite{right:0}

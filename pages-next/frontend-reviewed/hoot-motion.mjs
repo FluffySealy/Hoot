@@ -27,17 +27,198 @@ export function frameAt(name,elapsed,reduced=false){
  return [pose.row,pose.frames.at(-1)];
 }
 export function spritePosition(row,col){return (col/7*100)+'% '+(row/8*100)+'%'}
-export function createAnimation(sprite,clock=()=>performance.now()){
+export function createAnimation(sprite,clock=()=>performance.now(),onFrame=()=>{}){
  let base='idle',oneShot=null,start=clock(),shown='',reduced=false;
  function render(){const t=clock();if(oneShot&&t-start>=duration(oneShot)){oneShot=null;start=t}
   const state=oneShot||base,[row,col]=frameAt(state,t-start,reduced),pos=spritePosition(row,col);
-  if(pos!==shown){sprite.style.backgroundPosition=pos;shown=pos}sprite.dataset.pose=state;sprite.dataset.frame=row+':'+col
+  if(pos!==shown){sprite.style.backgroundPosition=pos;shown=pos;onFrame(row,col)}sprite.dataset.pose=state;sprite.dataset.frame=row+':'+col
  }
  return {
   setRest(sleeping,motion=true){reduced=!motion;const desired=sleeping?'sleep':'idle';if(base!==desired){base=desired;oneShot=null;start=clock()}render()},
   play(name){if(!POSES[name]||reduced)return;oneShot=name;start=clock();render()},
   isResting(){return !oneShot},render
  };
+}
+
+// Wardrobe rig, measured in the original 192 × 208 sprite-cell coordinate system.
+// Each occupied original cell has its own crown, bridge/near & far eye, torso,
+// lower hem and two feet.  Art remains independent of the combinations and of XP.
+// [head centre x, head top, crown width, head tilt, eye centre x/y, eye separation, eye tilt,
+//  torso centre x, neck y, torso width, hem y, torso tilt, left toe x/y, right toe x/y]
+const rigFrames=[
+ [
+  [95,9,140,0,90,80,49,0,95,106,145,185,0,62,196,125,196],
+  [95,9,140,0,90,80,49,0,95,106,145,186,0,62,197,125,197],
+  [95,9,140,0,90,82,49,0,95,106,145,186,0,62,197,125,197],
+  [95,8,140,0,90,80,49,0,95,106,145,187,0,62,198,125,198],
+  [103,8,139,8,95,80,49,8,93,106,145,187,1,62,198,125,198],
+  [95,9,140,0,90,80,49,0,95,106,145,186,0,62,197,125,197]
+ ],
+ [
+  [107,41,113,6,139,104,35,0,99,121,113,180,-12,46,187,89,191],
+  [109,41,113,6,141,104,35,0,104,121,110,179,-12,32,185,78,191],
+  [107,40,113,6,139,103,35,0,99,120,113,180,-12,38,185,86,190],
+  [108,40,111,6,140,103,35,0,103,120,109,180,-12,41,185,87,190],
+  [108,39,111,6,140,103,35,0,103,120,109,180,-12,40,185,87,190],
+  [107,41,113,6,139,104,35,0,99,121,113,180,-12,38,185,87,190],
+  [108,41,113,6,140,104,35,0,100,121,113,180,-12,44,186,89,191],
+  [106,42,113,6,138,105,35,0,98,122,113,181,-12,46,187,89,191]
+ ],
+ [
+  [76,51,113,-6,49,115,34,0,83,131,113,191,12,104,200,144,197],
+  [76,51,113,-6,49,115,34,0,84,131,113,191,12,104,200,144,197],
+  [77,51,113,-6,50,115,34,0,84,131,113,191,12,104,200,143,197],
+  [76,51,111,-6,49,115,34,0,83,131,110,191,12,104,200,144,197],
+  [77,51,111,-6,50,115,34,0,84,131,110,191,12,104,200,143,197],
+  [76,51,113,-6,49,115,34,0,84,131,113,191,12,104,200,144,197],
+  [77,51,113,-6,50,115,34,0,84,131,113,191,12,104,200,144,197],
+  [79,51,113,-6,52,115,34,0,86,131,113,191,12,105,200,145,197]
+ ],
+ [
+  [95,19,126,0,91,87,46,0,95,111,133,178,0,61,188,124,188],
+  [89,18,126,0,84,86,46,0,89,109,129,178,0,60,188,122,188],
+  [89,18,126,0,84,86,46,0,89,109,129,178,0,60,188,122,188],
+  [95,18,126,0,91,86,46,0,95,110,133,178,0,61,188,124,188]
+ ],
+ [
+  [95,12,129,0,92,85,47,0,95,108,138,186,0,64,199,128,199],
+  [95,12,129,0,92,85,47,0,95,108,138,186,0,64,199,128,199],
+  [96,6,128,0,93,78,47,0,96,102,136,180,0,64,190,132,190],
+  [95,12,129,0,92,85,47,0,95,108,138,186,0,64,199,128,199],
+  [96,13,129,0,93,86,47,0,96,109,138,186,0,64,199,128,199]
+ ],
+ [
+  [93,15,139,0,80,97,53,0,95,127,143,181,0,56,191,127,191],
+  [93,15,139,0,80,97,53,0,95,127,143,181,0,56,191,127,191],
+  [93,15,139,0,80,97,53,0,95,127,143,181,0,56,191,127,191],
+  [93,18,139,0,81,100,53,0,95,128,143,181,0,56,191,127,191],
+  [92,17,139,0,80,99,53,0,95,128,143,181,0,56,191,127,191],
+  [93,17,139,0,80,99,53,0,95,128,143,181,0,56,191,127,191],
+  [93,17,139,0,80,99,53,0,95,128,143,181,0,56,191,127,191],
+  [93,19,139,0,81,101,53,0,95,129,143,181,0,56,191,127,191]
+ ],
+ [
+  [95,19,120,0,93,87,44,0,95,110,127,178,0,65,187,120,187],
+  [108,19,120,8,103,81,44,8,105,108,125,178,2,76,187,132,187],
+  [96,19,119,0,94,86,44,0,96,109,127,178,0,66,187,124,187],
+  [96,19,119,0,94,86,44,0,96,109,127,177,0,66,186,124,186],
+  [96,19,119,0,94,86,44,0,96,109,127,178,0,66,187,124,187],
+  [96,20,120,0,94,87,44,0,96,110,127,178,0,66,187,124,187]
+ ],
+ [
+  [97,16,122,0,104,91,45,0,94,109,130,180,0,66,190,130,190],
+  [105,15,120,0,112,86,45,0,104,106,130,180,0,69,190,135,190],
+  [96,15,122,0,97,82,45,0,91,106,129,180,0,58,190,125,190],
+  [97,16,122,0,104,91,45,0,94,109,130,180,0,66,190,130,190],
+  [97,17,122,0,104,93,45,0,94,111,130,180,0,66,190,130,190],
+  [97,17,122,0,104,91,45,0,94,110,130,180,0,66,190,130,190]
+ ],
+ [
+  [97,5,133,0,98,87,48,0,95,108,144,190,0,66,201,129,201],
+  [81,10,134,-10,77,101,47,-10,96,119,143,191,-5,65,201,128,201],
+  [97,5,133,0,100,91,48,0,95,112,144,190,0,66,201,129,201],
+  [82,5,135,0,82,95,48,0,96,114,144,190,0,66,201,130,201],
+  [107,7,135,13,106,93,48,13,93,111,141,190,4,65,201,127,201],
+  [97,5,133,0,98,96,48,0,96,116,144,190,0,66,201,130,201]
+ ]
+];
+// Re-use the original foreground pixels to reveal raised/folded wings, notebook,
+// pencil, cup and book above fabric. These silhouettes are in source-cell pixels;
+// no additional image, frame interpolation or combinatorial artwork is necessary.
+const rightNear=[
+ [[14,116],[38,104],[57,111],[73,122],[70,138],[54,149],[27,155],[13,147]],
+ [[5,120],[30,104],[55,104],[76,113],[82,126],[73,143],[47,148],[10,147]],
+ [[3,80],[28,76],[66,88],[80,108],[73,132],[47,141],[23,131],[4,111]],
+ [[3,14],[40,14],[49,52],[75,97],[76,117],[61,134],[36,132],[17,104],[3,73]],
+ [[3,13],[34,13],[54,53],[73,93],[77,118],[58,135],[32,131],[11,100],[3,72]],
+ [[3,80],[28,76],[66,88],[80,108],[73,132],[47,141],[23,131],[4,111]],
+ [[9,116],[35,103],[56,109],[74,122],[70,140],[47,151],[15,149]],
+ [[14,116],[38,103],[57,110],[73,122],[70,140],[54,153],[27,155],[13,148]]
+];
+const leftNear=rightNear.map((poly,i)=>poly.map(([x,y])=>[192-x,Math.max(0,y+(i===3||i===4?-5:8))]));
+const foreWingL=[[4,64],[22,64],[37,83],[40,108],[29,132],[12,132],[4,111]];
+const foreWingR=[[152,60],[183,55],[190,72],[188,112],[173,135],[151,135],[151,94]];
+const folded=[[29,92],[46,102],[69,113],[88,114],[98,109],[112,111],[150,99],[162,91],[165,129],[150,148],[126,162],[100,151],[94,153],[68,161],[41,151],[28,135]];
+const notebook0=[[23,90],[50,97],[71,105],[84,117],[94,109],[103,106],[157,104],[167,116],[176,140],[168,163],[143,174],[92,174],[81,158],[50,162],[32,151],[19,129]];
+const notebook1=[[4,92],[43,92],[55,107],[52,145],[32,154],[18,148],[3,127]];
+const notebookRight1=[[91,94],[108,111],[120,102],[181,102],[190,124],[190,161],[160,176],[104,176],[87,147]];
+const mugNote=[[20,91],[49,90],[65,99],[86,86],[118,88],[127,103],[155,103],[177,109],[181,139],[174,161],[148,173],[84,174],[73,157],[49,162],[25,148],[15,126]];
+const reading=[[24,92],[46,101],[65,103],[93,118],[109,113],[139,101],[165,91],[176,112],[178,143],[165,160],[148,160],[119,175],[97,181],[68,172],[45,158],[30,152],[14,135],[14,115]];
+function rigForeground(row,col){
+ switch(row){
+ case 1:return [rightNear[col],col>=1&&col<=5?[[158,23],[191,15],[191,140],[164,143],[164,106]]:null].filter(Boolean);
+ case 2:return [leftNear[col],col>=1&&col<=5?[[4,5],[33,5],[33,112],[10,145],[0,146],[0,30]]:null].filter(Boolean);
+ case 3:return [col===1||col===2?foreWingR:null].filter(Boolean);
+ case 4:return col===2?[foreWingL,foreWingR]:[];
+ case 6:return col===1?[foreWingL,[[136,103],[160,105],[178,113],[179,139],[161,157],[142,155],[129,143]]]:col===2||col===4?[folded]:col===3?[[[3,100],[33,95],[50,107],[45,135],[30,147],[5,138]],[[145,99],[175,93],[189,102],[190,137],[168,147],[146,136]]]:col===5?[foreWingR]:[];
+ case 7:return col===1?[notebook1,notebookRight1]:col===2?[mugNote]:[notebook0];
+ case 8:return [reading];
+ default:return [];
+ }
+}
+const rigRect=(cx,top,w,h,angle=0)=>({x:cx-w/2,y:top,w,h,angle});
+export function wardrobeFrame(row,col){
+ const f=rigFrames[row]?.[col]||rigFrames[0][0];
+ const [hx,hy,hw,ht,ex,ey,es,et,bx,ny,bw,by,bt,lfx,lfy,rfx,rfy]=f;
+ const side=row===1?1:row===2?-1:0,depth=side ? .84 : 1;
+ const head={
+  'wizard-hat':rigRect(hx,hy+29-hw*.82,hw*1.12,hw*.82,ht),
+  beanie:rigRect(hx,hy+36-hw*.84,hw*1.04,hw*.84,ht),
+  bonnet:rigRect(hx+side*5,hy-9,hw*1.10,Math.min(145,hw*1.02),ht),
+  crown:rigRect(hx,hy-11,hw*1.08,hw*.49,ht)
+ };
+ const chestH=by-ny;
+ // Side-flight torso art sits further back and below the cheek. Turning the
+ // garment's seam toward the rear prevents the front-facing collar from rising
+ // across the beak as the owl banks in either direction.
+ const torsoTilt=side?-bt:bt,torsoX=bx-side*5;
+ const body={
+  cardigan:rigRect(torsoX,ny+(side?7:-3),bw*(side ? .93 : 1.02),chestH+(side?-5:5),torsoTilt),
+  cloak:rigRect(torsoX,ny+(side?6:-4),bw*(side ? .96 : 1.05),chestH+(side?-3:7),torsoTilt)
+ };
+ const neck={
+  bowtie:rigRect(ex-side*8,ny+(side?12:-3),Math.min(57,bw*(side ? .30 : .39)),Math.min(26,bw*(side ? .16 : .19)),torsoTilt),
+  shawl:rigRect(torsoX,ny+(side?7:-6),bw*(side ? .82 : .92),Math.min(55,chestH*.78),torsoTilt)
+ };
+ const sw=es*2.03,sh=sw*.407,mw=side?43:57,mh=mw*1.12;
+ const near=ex+(side===-1?es*.5:-es*.5),mx=near-mw*.35,my=ey-mh*.39;
+ const face={specs:rigRect(ex,ey-sh*.49,sw,sh,et),monocle:{x:mx,y:my,w:mw,h:mh,angle:et}};
+ const satchelW=side?58:58,satchelH=satchelW*.91;
+ const back=rigRect(bx+(side? -side*bw*.49:bw*.49),ny+chestH*.32,satchelW,satchelH,bt+(side?-side*17:8));
+ const pin=rigRect(torsoX+side*bw*.16+(side?0:bw*.20),ny+chestH*(side ? .36 : .22),20*depth,23*depth,torsoTilt);
+ const bwFoot=side?31:39,bh=side?30:34;
+ const bootL=rigRect(lfx,lfy-bh,bwFoot,bh,side?-side*13:bt);
+ const bootR=rigRect(rfx,rfy-bh,bwFoot,bh,side?-side*9:bt);
+ return {head,body,neck,face,back,pin,bootL,bootR,foreground:rigForeground(row,col),side};
+}
+const pct=(n,total)=>(Math.round(n/total*100000)/1000)+'%';
+function applyRect(node,rect){
+ if(!node||!rect)return;
+ Object.assign(node.style,{left:pct(rect.x,192),top:pct(rect.y,208),width:pct(rect.w,192),height:pct(rect.h,208),bottom:'auto',right:'auto',transform:`rotate(${rect.angle}deg)`,transformOrigin:'50% 50%'});
+}
+function applyBoot(node,prefix,r){
+ for(const [key,val] of Object.entries({left:pct(r.x,192),top:pct(r.y,208),width:pct(r.w,192),height:pct(r.h,208),angle:r.angle+'deg'}))node.style.setProperty('--'+prefix+'-'+key,val);
+}
+// The frame clock calls this after every cell change, and a wardrobe change calls
+// it immediately using the already displayed cell. All layers share .owl-body
+// with the original sprite, so CSS squash/lean/cuddle motions remain in sync too.
+export function dressWardrobeFrame(nodes,row,col){
+ const r=wardrobeFrame(row,col),pos=spritePosition(row,col);
+ for(const key of ['head','body','neck','face']){
+  const node=nodes[key];if(!node||node.hidden)continue;
+  applyRect(node,r[key][node.dataset.shape]);
+ }
+ if(nodes.hat)applyRect(nodes.hat,r.head['wizard-hat']);
+ if(nodes.back&&!nodes.back.hidden)applyRect(nodes.back,r.back);
+ if(nodes.pin&&!nodes.pin.hidden)applyRect(nodes.pin,r.pin);
+ if(nodes.feet&&!nodes.feet.hidden){applyBoot(nodes.feet,'boot-l',r.bootL);applyBoot(nodes.feet,'boot-r',r.bootR)}
+ const layered=['body','neck','pin','back'].some(k=>nodes[k]&&!nodes[k].hidden);
+ for(let i=0;i<(nodes.foreground||[]).length;i++){
+  const node=nodes.foreground[i],poly=r.foreground[i];
+  if(!node)continue;
+  node.hidden=!layered||!poly;
+  if(!node.hidden){node.style.backgroundPosition=pos;node.style.clipPath='polygon('+poly.map(([x,y])=>pct(x,192)+' '+pct(y,208)).join(',')+')'}
+ }
 }
 
 // Relative pointer traces are presentation-only: one gesture maps to one normal pet action.
@@ -66,7 +247,7 @@ export function classifyStroke(trace,size=150){
  return h>w*1.25?'scratch':'stroke';
 }
 const REACTIONS=Object.freeze({
- circle:[{pose:'cuddle',motion:'circle-swirl',say:'Ooooh, little circles!',heart:true},{pose:'content',motion:'circle-squish',say:'Round and round we go!',heart:true},{pose:'delight',motion:'circle-sway',say:'That tickles!',heart:true}],
+ circle:[{pose:'cuddle',motion:'circle-swirl',say:'Ooh little circle rubs, my favourite!',heart:true},{pose:'content',motion:'circle-squish',say:'Round and round we go!',heart:true},{pose:'delight',motion:'circle-sway',say:'That tickles!',heart:true}],
  stroke:[{pose:'content',motion:'soft-squish',say:'A little hoot of happiness.',heart:true},{pose:'delight',motion:'happy-wiggle',say:'Again, please!',heart:true},{pose:'hop',motion:'happy-bounce',say:'Hoot hoot!',heart:true}],
  scratch:[{pose:'content',motion:'head-scratch',say:'Right there, please!',heart:true},{pose:'cuddle',motion:'head-nuzzle',say:'Mmm, lovely.',heart:true}],
  pet:[{pose:'pleased',motion:'soft-squish',say:'Lovely to see you.',heart:true},{pose:'wave',motion:'happy-wiggle',say:'A tiny hoot!',heart:true},{pose:'hop',motion:'happy-bounce',say:'Happy hoot!',heart:true}]

@@ -55,9 +55,24 @@ test('shared reducer is strict and idempotent; forged or incompatible layouts re
  const bad2=structuredClone(s);bad2.homeDecor.pots['garden-pot'].wateredAt=T-1;assert.throws(()=>Sim.validateSave(bad2),/Invalid garden pot/);
  const old=structuredClone(s);delete old.homeDecor;assert.equal(Sim.validateSave(old),old);
 });
+test('houseplants unlock by level, are decorative indoors, and can be moved without creating copies or XP',()=>{
+ const s=save(5);assert.equal(Sim.placeHomeDecor(s,'attic-left','fiddle-leaf-fig',T).ok,false);
+ s.totalXP=Sim.xpAtLevel(6);Sim.syncProgression(s);
+ assert.equal(Sim.placeHomeDecor(s,'attic-left','fiddle-leaf-fig',T).ok,true);
+ assert.equal(Sim.placeHomeDecor(s,'attic-right','monstera',T).ok,false);
+ assert.equal(Sim.placeHomeDecor(s,'garden-left','fiddle-leaf-fig',T).ok,false);
+ assert.equal(Sim.placeHomeDecor(s,'greenhouse-left','fiddle-leaf-fig',T).ok,false);
+ s.totalXP=Sim.xpAtLevel(8);Sim.syncProgression(s);
+ assert.equal(Sim.placeHomeDecor(s,'attic-right','monstera',T).ok,true);
+ s.totalXP=Sim.xpAtLevel(10);Sim.syncProgression(s);
+ assert.equal(Sim.placeHomeDecor(s,'greenhouse-left','monstera',T).ok,true);
+ assert.deepEqual(s.homeDecor.placed,{'attic-left':'fiddle-leaf-fig','greenhouse-left':'monstera'});
+ assert.equal(s.totalXP,Sim.xpAtLevel(10));assert.equal(s.homeDecor.unlocked.includes('fiddle-leaf-fig'),true);
+ assert.equal(Sim.validateSave(JSON.parse(JSON.stringify(s))).homeDecor.placed['greenhouse-left'],'monstera');
+});
 test('all home designs and growth stages have valid shared atlas cells',()=>{
- const nums=new Set(Sim.HOME_DESIGNS.map(d=>d.art));assert.equal(nums.size,13);
- for(const n of [7,8,9])nums.add(n);assert.equal(nums.size,16);
- for(const n of nums)assert.match(homeArt(n),/m5-home-studio.webp/);
+ const nums=new Set(Sim.HOME_DESIGNS.map(d=>d.art));assert.equal(nums.size,15);
+ for(const n of [7,8,9])nums.add(n);assert.equal(nums.size,18);
+ for(const n of nums){const art=homeArt(n),match=art.match(/assets\/([^;)]+\.webp)/);assert.ok(match,'Missing art cell '+n);assert.ok(ITEM_ART_FILES[match[1]],'Unregistered atlas '+match[1]);if(n<16)assert.equal(match[1],'m5-home-studio.webp');}
  assert.equal(homeArt(-1),'');assert.match(ITEM_ART_FILES['m5-home-studio.webp'],/^[a-f0-9]{64}$/);
 });

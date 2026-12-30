@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {ITEMS} from '../core/client/simulation.mjs';
-import {ITEM_ART,ITEM_ART_FILES,detailedArt} from '../frontend-reviewed/item-art.mjs';
+import {ITEM_ART,ITEM_ART_FILES,detailedArt,polishIcon,homeArt} from '../frontend-reviewed/item-art.mjs';
 
-test('all late M4 wearable and toy designs plus twelve fruit have unique illustrated cells',()=>{
- const expected=Object.entries(ITEMS).filter(([,i])=>i.shape||i.motion||i.kind==='fruit').map(([id])=>id).sort();
- assert.deepEqual(Object.keys(ITEM_ART).sort(),expected);assert.equal(expected.length,71);
+test('all late M4 wearable and toy designs plus twelve fruit and six wizard hats have unique illustrated cells',()=>{
+ const expected=Object.entries(ITEMS).filter(([id,i])=>i.shape||i.motion||i.kind==='fruit'||(i.kind==='hat'&&id.endsWith('-wizard-hat'))).map(([id])=>id).sort();
+ assert.deepEqual(Object.keys(ITEM_ART).sort(),expected);assert.equal(expected.length,77);
  const seen=new Set();
  for(const [id,[file,n,box]] of Object.entries(ITEM_ART)){
   assert.ok(ITEM_ART_FILES[file],id);assert.ok(Number.isInteger(n)&&n>=0&&n<16,id);
@@ -31,4 +31,25 @@ test('all inventory surfaces use detailed art and do not rebuild the obsolete bl
  assert.match(app,/elBag.innerHTML=itemArt\('fern-satchel'\)/);
  assert.match(app,/function playToy.*itemArt\(i.itemId/);
  assert.doesNotMatch(app,/function pixelArt/);
+});
+
+test('M5 illustrated interface covers every skill, interest, route, season and quest, and both new furnishings',()=>{
+ const icons=['bag','rucksack','heart','lock','gift','key','pet','play','adventure','snack','scene',
+  'garden-gate','orchard-lane','reedbed-walk','clifton-rooftops','avon-gorge','beacon-woods','tidal-islands','cloud-observatory',
+  'Spring','Summer','Autumn','Winter','Run','Fly','Power','Stamina',
+  'Intelligence','Creativity','Wisdom','Focus','Exploration','Empathy'];
+ for(const id of icons){
+  const html=polishIcon(id);
+  assert.match(html,/aria-hidden="true"/,id);
+  assert.match(html,/polish-icon-art/,id);
+  assert.doesNotMatch(html,/NaN|Infinity|undefined/,id);
+ }
+ assert.equal(polishIcon('route-garden-gate'),polishIcon('garden-gate'));
+ assert.equal(polishIcon('route-bluebell-hollow-short-2027'),polishIcon('Spring'));
+ assert.equal(polishIcon('quest-pet'),polishIcon('pet'));
+ assert.equal(polishIcon('skill-run'),polishIcon('Run'));
+ assert.equal(polishIcon('interest-exploration'),polishIcon('Exploration'));
+ assert.equal(polishIcon('__proto__'),'');
+ assert.equal(polishIcon('unknown-icon'),'');
+ for(const art of [16,17])assert.match(homeArt(art),/m5-polish-wear-and-ui.webp/);
 });
