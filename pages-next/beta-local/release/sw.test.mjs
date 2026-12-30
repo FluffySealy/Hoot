@@ -48,3 +48,5 @@ test('new wildlife poses and adventure postcards are available offline',async()=
   const r=await x.event('fetch',{request:{method:'GET',url:x.scope+path}});assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),await readFile(resolve(dir,path)));
  }
 });
+
+test('compact query uses the same offline shell and no extra store',async()=>{const x=await sandbox();await x.event('install');await x.event('activate');const r=await x.event('fetch',{request:{method:'GET',url:x.scope+'?view=mini',mode:'navigate'}});assert.equal(r.status,200);assert.match(await r.text(),/id="full-view" hidden/);});

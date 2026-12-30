@@ -1,5 +1,6 @@
 // Local adapters share game data and receipt semantics but never request owner cloud routes.
-import {createLocalTransport,makeBackup} from './local-game.mjs';
+import {createLocalTransport,makeBackup,validateBackup} from './local-game.mjs';
+import {profileLevel} from './simulation.mjs';
 import {downloadSave} from './browser-export.mjs';
 import {RELEASE} from './release-info.mjs';
 import {makeLocalWeatherReader} from './local-weather.mjs';
@@ -14,7 +15,7 @@ export function watchOfflineCache(onStatus,{serviceWorker=globalThis.navigator?.
 }
 export function createLocalPlatform({transport=createLocalTransport(),versionInfo=RELEASE,native=false,saveExport=downloadSave,checkUpdate=null,offlineCache=watchOfflineCache,readWeather=makeLocalWeatherReader(),haptic=browserHaptic,hapticsAvailable=typeof globalThis.navigator?.vibrate==='function'}={}){
  return Object.freeze({
-  mode:'local',readWeather,haptic,capabilities:Object.freeze({chatRewards:false,restore:true,signOut:false,haptics:hapticsAvailable,checkUpdate:typeof checkUpdate==='function'}),transport,versionInfo,
+  mode:'local',readWeather,haptic,capabilities:Object.freeze({chatRewards:false,restore:true,desktopCompanion:!native,signOut:false,haptics:hapticsAvailable,checkUpdate:typeof checkUpdate==='function'}),transport,versionInfo,
   storage:Object.freeze({room:'hoot-local-beta-room',unpack:'hoot-local-beta-unpack',broadcast:'hoot-home-local-beta-v1'}),
   text:Object.freeze({
    pairing:'Opening local device storage.',loading:'Loading local artwork and your device save.',
@@ -25,6 +26,7 @@ export function createLocalPlatform({transport=createLocalTransport(),versionInf
    weatherUnavailable:'Bristol · offline weather',weatherSource:'Live Bristol weather when available; offline fallback',footer:'No ChatGPT connection or cloud save. Only public Bristol weather is fetched when online.'
   }),
   connect:()=>transport.reconnect(),exportSave:async(state,day)=>saveExport(makeBackup(state),day),
+  previewBackup:backup=>{const state=validateBackup(backup);return {level:profileLevel(state).level,xp:state.totalXP,items:state.inventory.length,memories:state.journal.length,created:new Date(state.createdAt).toLocaleDateString('en-GB')}},
   checkUpdate,initialOfflineStatus:native?'Offline shell: bundled on this device.':'Offline cache: preparing…',
   startOfflineCache:onStatus=>native?onStatus('Offline shell: bundled on this device.'):offlineCache(onStatus)
  });
