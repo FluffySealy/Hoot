@@ -75,6 +75,8 @@ jobs:
           # Hosted runners do not always have Android tooling preinstalled.
           export ANDROID_HOME="$RUNNER_TEMP/hoot-sdk"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
           mkdir -p "$ANDROID_HOME/cmdline-tools"
           curl --fail --silent --show-error --location --retry 2 https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip -o "$RUNNER_TEMP/hoot-sdk-tools.zip"
           echo "7ec965280a073311c339e571cd5de778b9975026cfcbe79f2b1cdcb1e15317ee  $RUNNER_TEMP/hoot-sdk-tools.zip" | sha256sum --check
@@ -82,12 +84,29 @@ jobs:
           mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdkmanager" --sdk_root="$ANDROID_HOME" --licenses > /dev/null
-          "$sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-37.0" "build-tools;37.0.0"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-37.0" "platforms;android-36" "build-tools;37.0.0" "build-tools;36.0.0"
           cd beta-local/native/android
           ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hoot-android-CI-fixture-debug-not-for-play
           path: pages-next/beta-local/native/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
+          if-no-files-found: error
+      - name: Build unsigned owner packaging shell with CI placeholders only
+        run: |
+          cd beta-local/native
+          node prepare.mjs "$RUNNER_TEMP/hoot-local-beta-dist" owner-skeleton
+          npx --no-install cap add android
+          npx --no-install cap sync android
+          node configure-platforms.mjs owner-skeleton
+          node seal-native.mjs android/app/src/main/assets/public
+          cd android
+          ./gradlew --no-daemon assembleRelease
+          test -f app/build/outputs/apk/release/app-release-unsigned.apk
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hoot-owner-unsigned-shell-PLACEHOLDERS-NOT-INSTALLABLE
+          path: pages-next/beta-local/native/android/app/build/outputs/apk/release/app-release-unsigned.apk
           retention-days: 7
           if-no-files-found: error

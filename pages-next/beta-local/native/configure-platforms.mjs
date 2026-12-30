@@ -1,8 +1,8 @@
 // Run after cap add/sync. Pinned generated platforms; never permit remote WebView or OS cloud backup.
 import {readFile,writeFile} from 'node:fs/promises';
 const mode=process.argv[2],pkg=JSON.parse(await readFile('www/release.json','utf8'));
-if(mode!=='ci-fixture'&&mode!=='owner-local')throw Error('Specify package mode.');
-if(pkg.audience!==(mode==='ci-fixture'?'ci-fixture':'owner-private')||pkg.target!=='native-bundle')throw Error('Wrong package audience');
+if(!['ci-fixture','owner-local','owner-skeleton'].includes(mode))throw Error('Specify package mode.');
+if(pkg.audience!==(mode==='owner-local'?'owner-private':'ci-fixture')||pkg.target!=='native-bundle')throw Error('Wrong package audience');
 const expected=mode==='ci-fixture'?'com.hoot.localbeta.fixture':'com.hoot.localbeta';
 const config=JSON.parse(await readFile('capacitor.config.json','utf8'));if(config.appId!==expected||config.server?.url||config.server?.allowNavigation)throw Error('Wrong native isolation or remote server');
 const manifest='android/app/src/main/AndroidManifest.xml',gradle='android/app/build.gradle';

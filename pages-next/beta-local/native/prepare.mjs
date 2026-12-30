@@ -3,7 +3,7 @@ import {resolve,join} from 'node:path';
 import {build} from 'esbuild';
 import {verifyManifest,writeManifest} from '../release/manifest.mjs';
 const [input,mode]=process.argv.slice(2);
-if(!input||!['owner-local','ci-fixture'].includes(mode))throw Error('Specify verified input and owner-local or ci-fixture.');
+if(!input||!['owner-local','ci-fixture','owner-skeleton'].includes(mode))throw Error('Specify verified input and owner-local, ci-fixture or owner-skeleton.');
 const m=await verifyManifest(input,{audience:mode==='owner-local'?'owner-private':'ci-fixture',target:'local-pwa'});
 // Platform projects are generated from pinned dependencies for each build.
 await rm('android',{recursive:true,force:true});await rm('ios',{recursive:true,force:true});
