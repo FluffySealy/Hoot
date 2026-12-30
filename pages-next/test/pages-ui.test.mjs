@@ -19,7 +19,7 @@ const adapter='a'.repeat(64),migration='b'.repeat(64),png=Buffer.from('iVBORw0KG
 function build(){execFileSync(process.execPath,['scripts/build-pages.mjs'],{cwd:ROOT,env:{...process.env,HOOT_API_ORIGIN:BACKEND,HOOT_PAGES_RELEASE_APPROVED:'yes'}})}
 test('Pages artifact contains source only; CSP uses configured public Worker',()=>{
  build();
- const files=readdirSync(new URL('../dist/',import.meta.url));assert.deepEqual(files.sort(),['.nojekyll','app.mjs','backend-config.mjs','device-store.mjs','hoot-motion.mjs','index.html','pages-transport.mjs','release.json','simulation.mjs','style.css','world.mjs'].sort());
+ const files=readdirSync(new URL('../dist/',import.meta.url));assert.deepEqual(files.sort(),['.nojekyll','app.mjs','backend-config.mjs','browser-export.mjs','device-store.mjs','hoot-motion.mjs','index.html','pages-transport.mjs','platform.mjs','release.json','simulation.mjs','style.css','world.mjs'].sort());
  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8'),app=readFileSync(new URL('../dist/app.mjs',import.meta.url),'utf8'),css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
  assert.match(html,/id="home"[^>]*hidden inert/);assert.ok(!html.includes('__HOOT_API_ORIGIN__'));assert.match(html,/connect-src https:\/\/backend\.example/);assert.match(html,/img-src 'self' blob:/);
  assert.doesNotMatch(html+app+css,/\.\/assets\/|chatgpt\.site|openStore|api\/save\/initialize|restore-file|store\.transact/);

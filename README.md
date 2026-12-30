@@ -9,6 +9,10 @@ A persistent, mobile-first digital owl companion. One game, two save modes.
 
 Android beta uses the same standalone game as a signed APK. Apple uses the Safari PWA initially; native iOS build work is separate from paid distribution.
 
+## Installation guides
+- [Android install and update guide](ANDROID-INSTALL.md)
+- [Apple Safari install and backup guide](APPLE-INSTALL.md)
+
 ## Project documentation
 - [ARCHITECTURE.md](ARCHITECTURE.md) — live versions, source map, save boundaries and simplification plan.
 - [DECISIONS.md](DECISIONS.md) — durable architecture and product decisions.

@@ -28,3 +28,9 @@ M5 daily quests/login reward rituals, reward receipt popup, feather particles, h
 - Added top-level ARCHITECTURE.md, DECISIONS.md and CHANGELOG.md; corrected the outdated integration-lab root README and identified legacy prototypes.
 - Public PWA beta.3 deployed and confirmed anonymous launch, fresh local state and “Offline shell: ready on this device.” Physical Safari remains to be tested.
 - Both web builds use the canonical simulation and fail on source divergence; parity guard and cache/backup tests pass. Planned next refactor is shared action module and explicit renderer adapters, without a new save schema.
+
+## 2026-12-30 — shared reducer and platform boundary refactor (source)
+- Extracted canonical game actions into a shared storage-independent module; cloud-only reward actions live at the cloud boundary. Both local and cloud use shared action IDs and identical normal actions.
+- Renderer is now copied byte-for-byte to cloud Pages, public PWA and Capacitor; explicit platform adapters select persistence, auth, assets, weather, backups and native update capability. Build-time JavaScript function extraction and source string rewriting removed. Existing IndexedDB names, cloud pairing, storage origin and save schema unchanged.
+- Added Android and Apple installation and backup guides. M5 planned: ambient hugs only with favourite or currently equipped/assigned plushie; other plushies still available for manual play.
+- Added optional keyless Bristol weather for standalone PWA/native: public fixed-city read-only endpoint, server-only provider key, short caching, stale last-known local reading and offline fallback. No save access or location tracking. Tests confirm no private-route exposure and no request while offline.

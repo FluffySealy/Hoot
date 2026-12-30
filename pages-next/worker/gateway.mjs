@@ -39,10 +39,26 @@ const allowed=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v
 function cors(response,origin){const h=new Headers(response.headers);h.set('Access-Control-Allow-Origin',origin);h.set('Vary','Origin');return new Response(response.body,{status:response.status,headers:h})}
 function protectedResponse(response){const h=new Headers(response.headers);for(const[k,v]of Object.entries(security))h.set(k,v);return new Response(response.body,{status:response.status,headers:h})}
 function serviceAuth(request,secret){return !request.headers.has('origin')&&secretEqual(request.headers.get('x-hoot-service'),secret)}
+const WEATHER_ORIGINS=new Set(['https://hoot-offline-home.humanelatch6.chatgpt.site','https://localhost','capacitor://localhost']);
 const gamePaths=new Map([['/api/save','GET'],['/api/weather','GET'],['/api/action','POST']]);
 
-export function createGateway({core,validateSave,clock=Date.now,artRelease=AUTHORIZED_ART_RELEASE}){
+export function createGateway({core,validateSave,clock=Date.now,artRelease=AUTHORIZED_ART_RELEASE,weatherCache=()=>globalThis.caches?.default}){
  if(!core||typeof core.fetch!=='function'||typeof validateSave!=='function')throw new Error('Core and validator required.');
+
+ // Public, fixed-city, read-only weather. It NEVER proxies owner auth or opens D1.
+ // Cache key has no user input; CORS metadata is applied only after retrieval.
+ async function publicWeather(request,env,time,origin){
+  const url=new URL(request.url);
+  if(request.method!=='GET'||url.search||!WEATHER_ORIGINS.has(origin)||request.headers.has('x-hoot-session')||request.headers.has('x-hoot-service'))return err(403,'Fixed-city weather only.');
+  if(typeof core.readPublicWeather!=='function')return cors(err(503,'Weather unavailable.'),origin);
+  const key=new Request(url.origin+'/public/weather');let cache;
+  try{cache=weatherCache();const hit=await cache?.match(key);if(hit)return cors(hit,origin);}catch{/* optional edge cache */}
+  let out={available:false};
+  try{const w=await core.readPublicWeather(env,time);if(w?.available&&['clear','cloud','fog','rain','snow','thunder'].includes(w.kind)&&Number.isFinite(w.temp)&&Number.isFinite(w.at)&&typeof w.isDay==='boolean'&&['OpenWeather','Open-Meteo'].includes(w.source))out={available:true,kind:w.kind,temp:w.temp,isDay:w.isDay,source:w.source,at:w.at,stale:!!w.stale};}catch{}
+  const response=new Response(JSON.stringify(out),{headers:{...security,'Cache-Control':'public, max-age='+(out.available&&!out.stale?600:60),'Content-Type':'application/json; charset=utf-8'}});
+  try{await cache?.put(key,response.clone())}catch{}
+  return cors(response,origin);
+ }
  async function proxy(request,env,path,body){
   const origin=new URL(request.url).origin,headers={'oai-authenticated-user-id':OWNER};
   if(body!==undefined){headers['content-type']='application/json';headers.origin=origin}
@@ -163,8 +179,9 @@ export function createGateway({core,validateSave,clock=Date.now,artRelease=AUTHO
  }
  return {async fetch(request,env){
   try{
-   if(!config(env))return err(503,'Service is not configured.');
    const path=new URL(request.url).pathname,time=clock(),origin=request.headers.get('origin');
+   if(path==='/public/weather')return await publicWeather(request,env,time,origin);
+   if(!config(env))return err(503,'Service is not configured.');
    if(path.startsWith('/admin/'))return await admin(request,env,path,time);
    const c=await control(env);
    if(path.startsWith('/adapter/')){

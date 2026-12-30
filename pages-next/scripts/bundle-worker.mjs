@@ -14,10 +14,11 @@ async function moduleSource(file,expectedImports=[]){
  return {text,names};
 }
 const sim=await moduleSource('core/client/simulation.mjs');
-const core=await moduleSource('core/worker/index.mjs',["import * as Sim from '../client/simulation.mjs';"]);
+const actions=await moduleSource('core/client/actions.mjs',["import * as Sim from './simulation.mjs';"]);
+const core=await moduleSource('core/worker/index.mjs',["import * as Sim from '../client/simulation.mjs';","import * as Actions from '../client/actions.mjs';"]);
 const gateway=await moduleSource('worker/gateway.mjs');
 const wrap=(name,m)=>'const '+name+'=(()=>{\n'+m.text+'\nreturn Object.freeze({'+m.names.join(',')+'});\n})();\n';
-const bundle='// Hoot authenticated API – generated from reviewed code-only sources. No runtime secrets or assets.\n'+wrap('Sim',sim)+wrap('Core',core)+wrap('Gateway',gateway)+'export default Gateway.createGateway({core:Core.createWorker(),validateSave:Sim.validateSave});\n';
-if(/chatgpt\.site|humanelatch|appgprj_|postconnor|@outlook\.com|fk_[a-f0-9]{32}|data:image\//i.test(bundle))throw Error('Private material detected in bundle.');
+const bundle='// Hoot authenticated API – generated from reviewed code-only sources. No runtime secrets or assets.\n'+wrap('Sim',sim)+wrap('Actions',actions)+wrap('Core',core)+wrap('Gateway',gateway)+'export default Gateway.createGateway({core:Core.createWorker(),validateSave:Sim.validateSave});\n';
+if(/chatgpt\.site|humanelatch|appgprj_|postconnor|@outlook\.com|fk_[a-f0-9]{32}|data:image\//i.test(bundle.replaceAll('https://hoot-offline-home.humanelatch6.chatgpt.site','[approved-public-pwa]')))throw Error('Private material detected in bundle.');
 await writeFile('worker/bundle.mjs',bundle);
 console.log('Self-contained Worker generated: '+Buffer.byteLength(bundle)+' bytes.');

@@ -25,6 +25,8 @@ flowchart TD
   W --> C
   H["Private original Home + opt-in reward adapter"] --> C
   C --> D[("One owner D1 save")]
+  P -. "optional fixed-city weather" .-> C
+  N -. "optional fixed-city weather" .-> C
   P --> L[("Browser local save")]
   N --> M[("App local save")]
   G --> R["GitHub release notice"]
@@ -33,7 +35,7 @@ flowchart TD
 
 - Pages and Worker: manual approved releases from main. Worker is the only active writer for the real owner save. The old source database stays frozen; never make it a second writer.
 - Beta branch and GitHub Actions: common game tests, public-shell integrity/backup tests, Android fixture APK and unsigned packaging shell, iOS simulator compile. CI jobs use generated placeholder art only and no owner real save, API token or signing key. Public artwork is authorized for actual standalone releases (separate asset pack).
-- PWA: generated build deployed to the separate public Site; the versioned offline shell is verified before cache activation. Host wrappers around the online page are not trusted as offline HTML. No server-side game database and no account.
+- PWA: generated build deployed to the separate public Site; the versioned offline shell is verified before cache activation. Host wrappers around the online page are not trusted as offline HTML. No server-side game database and no account. Offline-first: optional live city-level Bristol weather is fetched via the fixed public Worker weather endpoint; no user identity, save data, location or API key. Last-known weather is cached separately for offline use.
 - Android: same build inputs; native app bundles the game. Use stable package ID, signing key, WebView origin, ascending versionCode. App checks GitHub release metadata; APK code upgrades use the OS installer, not remote executable JavaScript. Only announce verified released files.
 - Apple: same bundle through Capacitor. No Apple Developer enrollment until needed.
 
@@ -41,12 +43,13 @@ flowchart TD
 | Path | Purpose |
 |---|---|
 | `pages-next/core/client/simulation.mjs` | Canonical game domain: state, inventory, progression, adventure and reward rules. |
-| `pages-next/core/worker/index.mjs` | Cloud action validation and persistence integration; conversation rewards restricted to cloud. |
-| `pages-next/frontend-reviewed/` | Current reviewed mobile renderer, scene, motion, style and Pages entry point. |
-| `pages-next/public/` | Cloud pairing, saved device credential and cloud transport. |
+| `pages-next/core/client/actions.mjs` | One canonical game action reducer, no storage or cloud identity; injectable clock/RNG and explicitly supplied cloud-only extension. |
+| `pages-next/core/worker/index.mjs` | Cloud persistence integration and cloud-only reward actions. |
+| `pages-next/frontend-reviewed/` | Shared mobile renderer, scene, motion, style and HTML shell template. Identical app.mjs bytes for Pages, PWA and native. |
+| `pages-next/public/` | Authenticated cloud platform adapter, pairing and saved device credential. |
 | `pages-next/worker/` | Production authentication gateway, D1 schema, deterministic generated Worker bundle. **Do not edit generated bundle manually.** |
 | `pages-next/site/` | Original Site bridge/freeze migration implementation and reference. No gameplay save should be revived here. |
-| `pages-next/beta-local/` | Standalone adapter, PWA builder, Capacitor wrapper, release validation and portability tests. |
+| `pages-next/beta-local/` | Explicit local platform adapter, PWA builder, native platform adapter, release validation and portability tests. |
 | `.github/workflows/` | Stable web, Worker and beta CI release workflows. |
 | `home/`, root `worker.mjs`, `schema.sql`, `test.mjs` | Early home and integration lab prototypes. Historical and synthetic tests; **not production build targets**. |
 | `CHANGELOG.md`, `DECISIONS.md` | Durable project record. Update as part of every significant change. |
@@ -56,14 +59,14 @@ The original Site has a separately synchronized source checkout because it runs 
 ## Review: what is good, what needs simplifying
 **Keep:** two deliberate save modes, one D1 writer, secure pairing, a tested local store, signed native releases, a distinct test/production boundary. This is not five independent codebases. Do not combine public/local and private/cloud save databases just to simplify hosting.
 
-**Simplify next (before big M5 changes):**
+**Simplification review (before big M5 changes):**
 1. **Single physical domain source.** The simulation is currently byte-identical in core, reviewed frontend and private Site. Treat core as canonical; stop editing copies manually. Generate or import it at build time and add a parity gate.
-2. **Extract the shared action reducer into a real module.** Local build currently extracts Worker function text and rewrites exact renderer markers. This works and fails closed but is fragile. Split cloud-only chat actions from normal game actions; explicit clock/RNG and transport injection, contract tests for local and cloud. No behavior or save-schema changes in this refactor.
-3. **One renderer, explicit adapters.** Cloud Pages/local PWA/native currently share generated reviewed UI but rely on marker replacements, and original Site has a separate app entry and some styling differences. Make dependency-injected storage/asset/weather/reward adapters and a common renderer. Original Site should be a thin authorized bridge, not an independent feature fork.
+2. **Shared action module — implemented in source.** Both local and Worker import canonical actions.mjs. Only the cloud adapter injects conversation-related actions, and tests cover default denial, deterministic random/clock use and idempotency. No behavior or save-schema change.
+3. **One renderer, explicit adapters — implemented in source.** Cloud, PWA and native now use byte-identical renderer files and explicitly selected platform modules. Common HTML template with validated presentation/CSP slots. Original private Site has a separate entry and slight styling differences; it remains an authorized bridge. Unifying that private view is a later careful task, not a reason to disturb real data.
 4. **Simplify release configuration.** Central version file, target/audience manifest, generated output in ignored directories, explicit asset pack. Keep CI debug fixture distinct from owner APK; use automated tests and release gates. Attach commit/checksum, changelog, backup compatibility. Never store signed private keys or real save backups in GitHub.
 5. **Clear legacy and operation boundaries.** Keep historical lab/home tests for reference, but mark them clearly; later archive under `legacy/` if no external references depend on paths. No need for duplicated web production deployments beyond the cloud bridge and standalone app.
 
-Do this in small verified steps after the current beta install/upgrade test. Preserve the stable user save, do not perform destructive database or repo changes, and check the old save formats against any migration. The safest sequence is shared module parity → adapter contract tests → switch builds to import the shared code → phone upgrades and feature work.
+Do this in small verified steps after the current beta install/upgrade test. Preserve the stable user save, do not perform destructive database or repo changes, and check the old save formats against any migration. Shared module parity, explicit adapters and contract tests now exist in source. Next: complete handset upgrade verification, consolidate release version config, then build M5 on these shared boundaries.
 
 ## Current verification & open gates
 - Cloud Pages release and private cloud parity verified, owner state retained. Do not confuse old snapshots with the current live state.
