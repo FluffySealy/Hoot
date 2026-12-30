@@ -10,5 +10,13 @@
     "sha256": "962323972336d26edb78eb688a3719a854a5a170e03537a8c7e573d537a6f7a6"
   },
   "publicAndroid": null,
-  "ios": null
+  "ios": null,
+  "developerAndroid": {
+    "version": "0.5.0-beta.5",
+    "appId": "com.hoot.developerbeta",
+    "delivery": "private-owner",
+    "commit": "4e7244d7801afba70f58d26e7612c8ac6bfd97fb",
+    "saveSchema": 1,
+    "sha256": "805812a354b90e46ea67af844e45d55a8e8af2d8d5c445a22b9dece1c2455b66"
+  }
 }

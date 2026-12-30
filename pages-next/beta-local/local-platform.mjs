@@ -3,6 +3,7 @@ import {createLocalTransport,makeBackup} from './local-game.mjs';
 import {downloadSave} from './browser-export.mjs';
 import {RELEASE} from './release-info.mjs';
 import {makeLocalWeatherReader} from './local-weather.mjs';
+import {browserHaptic} from './hoot-motion.mjs';
 export function watchOfflineCache(onStatus,{serviceWorker=globalThis.navigator?.serviceWorker}={}){
  if(!serviceWorker){onStatus('Offline shell caching is unavailable in this browser. Local saves still work.');return;}
  serviceWorker.register('./sw.js',{scope:'./'}).then(reg=>{
@@ -11,9 +12,9 @@ export function watchOfflineCache(onStatus,{serviceWorker=globalThis.navigator?.
   reg.addEventListener('updatefound',watch);watch();return serviceWorker.ready;
  }).then(reg=>onStatus(reg.waiting?'Update ready. Close all beta windows and reopen when convenient.':'Offline shell: ready on this device.')).catch(()=>onStatus('Offline shell could not be cached. Keep the app available until retrying.'));
 }
-export function createLocalPlatform({transport=createLocalTransport(),versionInfo=RELEASE,native=false,saveExport=downloadSave,checkUpdate=null,offlineCache=watchOfflineCache,readWeather=makeLocalWeatherReader()}={}){
+export function createLocalPlatform({transport=createLocalTransport(),versionInfo=RELEASE,native=false,saveExport=downloadSave,checkUpdate=null,offlineCache=watchOfflineCache,readWeather=makeLocalWeatherReader(),haptic=browserHaptic,hapticsAvailable=typeof globalThis.navigator?.vibrate==='function'}={}){
  return Object.freeze({
-  mode:'local',readWeather,capabilities:Object.freeze({chatRewards:false,restore:true,signOut:false,checkUpdate:typeof checkUpdate==='function'}),transport,versionInfo,
+  mode:'local',readWeather,haptic,capabilities:Object.freeze({chatRewards:false,restore:true,signOut:false,haptics:hapticsAvailable,checkUpdate:typeof checkUpdate==='function'}),transport,versionInfo,
   storage:Object.freeze({room:'hoot-local-beta-room',unpack:'hoot-local-beta-unpack',broadcast:'hoot-home-local-beta-v1'}),
   text:Object.freeze({
    pairing:'Opening local device storage.',loading:'Loading local artwork and your device save.',

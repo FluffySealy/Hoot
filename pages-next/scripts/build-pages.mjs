@@ -3,7 +3,7 @@ import {join} from 'node:path';
 import {writeManifest} from '../beta-local/release/manifest.mjs';
 import {renderShell} from './render-shell.mjs';
 // A deliberate publishing gate. Do not deploy the scaffold or stale v0.1.
-const required=['index.html','app.mjs','style.css','simulation.mjs','hoot-motion.mjs','world.mjs','browser-export.mjs'];
+const required=['index.html','app.mjs','style.css','simulation.mjs','hoot-motion.mjs','world.mjs','browser-export.mjs','music.mjs'];
 const source='frontend-reviewed';
 const origin=process.env.HOOT_API_ORIGIN;
 if(process.env.HOOT_PAGES_RELEASE_APPROVED!=='yes')throw Error('Production Pages release has not been approved.');
@@ -15,6 +15,8 @@ if(!(await readFile('core/client/simulation.mjs')).equals(await readFile(join(so
 await rm('dist',{recursive:true,force:true});await mkdir('dist');for(const name of required)await cp(name==='simulation.mjs'?'core/client/simulation.mjs':join(source,name),join('dist',name));
 const html=await readFile(join('dist','index.html'),'utf8');
 await writeFile(join('dist','index.html'),renderShell(html,{target:'cloud',apiOrigin:origin}));
+await cp('soundtrack/cottage-piano.mp3','dist/cottage-piano.mp3');
+await cp('soundtrack/NOTICE.md','dist/MUSIC-NOTICE.md');
 await cp('public/platform.mjs','dist/platform.mjs');
 await cp('public/pages-transport.mjs','dist/pages-transport.mjs');
 await cp('public/device-store.mjs','dist/device-store.mjs');

@@ -10,7 +10,7 @@ export function renderShell(template,{target,apiOrigin,fixture=false,nativeUpdat
  if(cloud&&(!apiOrigin||new URL(apiOrigin).origin!==apiOrigin||!apiOrigin.startsWith('https://')))throw Error('Invalid cloud backend origin.');
  if(!cloud&&apiOrigin)throw Error('Local shell cannot configure a cloud backend.');
  const fields={
-  HOOT_CONNECT_POLICY:cloud?'connect-src '+apiOrigin:pwa?"connect-src "+WEATHER_ORIGIN+"; worker-src 'self'; manifest-src 'self'":'connect-src '+WEATHER_ORIGIN+(nativeUpdateEnabled?' '+UPDATE_ORIGIN:''),
+  HOOT_CONNECT_POLICY:cloud?'connect-src '+apiOrigin+" 'self'":pwa?"connect-src 'self' "+WEATHER_ORIGIN+"; worker-src 'self'; manifest-src 'self'":"connect-src 'self' "+WEATHER_ORIGIN+(nativeUpdateEnabled?' '+UPDATE_ORIGIN:''),
   HOOT_TITLE:cloud?'Hoot’s Home':'Hoot · Local Beta',
   HOOT_HEAD_EXTRAS:cloud?'':pwa?pwaHead:icon,
   HOOT_BANNER:fixture?'<div style="padding:8px;background:#ac4d22;color:white;text-align:center">CI FIXTURE — placeholder art only; not a game release.</div>':'',

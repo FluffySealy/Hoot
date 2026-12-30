@@ -78,6 +78,101 @@ export const BADGES=[
   ['world-wanderer','World Wanderer','🗺️','Complete all eight permanent routes.'],
   ['first-trick','First Trick','✨','Learn your first perk.']
 ];
+// M5 daily rituals and actual rewards. Optional additive state; older saves
+// have no quest activation, no retroactive reward and no forced migration XP.
+export const DAILY_QUESTS=Object.freeze([
+ {id:'pet',icon:'♥',title:'A little affection',description:'Pet or stroke Hoot three times.',target:3,xp:4},
+ {id:'play',icon:'🧸',title:'Time to play',description:'Play with a toy or plushie once.',target:1,xp:5},
+ {id:'adventure',icon:'🧭',title:'An adventure awaits',description:'Complete one adventure, not an early recall.',target:1,xp:8},
+ {id:'snack',icon:'🍎',title:'A tasty little snack',description:'Share a fruit with Hoot.',target:1,xp:5},
+ {id:'scene',icon:'🌿',title:'Fresh air',description:'Switch to an unlocked garden, greenhouse or hill.',target:1,xp:5}
+].map(Object.freeze));
+export const DAILY_LOGIN_XP=4;
+const DAY_PATTERN=/^\d{4}-\d{2}-\d{2}$/;
+const isDay=d=>typeof d==='string'&&DAY_PATTERN.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+const LEGACY_DAILY=Object.freeze(['pet','play','adventure']);
+function planForDay(s,day){
+ const n=Math.floor(Date.parse(day+'T00:00:00Z')/86400000);
+ const canPlay=s.inventory.some(i=>['toy','plushie'].includes(ITEMS[i.itemId]?.kind));
+ const canVisit=(s.unlockedAreas||[]).some(id=>id!=='attic'&&Object.hasOwn(AREA_LEVELS,id))||profileLevel(s).level>=AREA_LEVELS.garden;
+ return ['pet',canPlay&&n%2===1?'play':'snack',canVisit&&n%3===0?'scene':'adventure'];
+}
+function priorLoginHistory(s){
+ if(s.daily?.loginHistory)return [...s.daily.loginHistory];
+ return [...new Set([...(s.rewardReceipts||[]).filter(r=>r.type==='login').map(r=>r.ref),...(s.daily?.loginClaimed?[s.daily.day]:[])].filter(isDay))].sort().slice(-30);
+}
+export function dailyView(s,now){
+ const day=londonParts(now).date,d=s.daily,active=d?.day===day,plan=active?(d.plan||LEGACY_DAILY):planForDay(s,day);
+ return {day,locked:!!d&&day<d.day,loginClaimed:active&&d.loginClaimed,loginDays:d?.loginDays||0,loginHistory:priorLoginHistory(s),quests:plan.map(id=>{const q=DAILY_QUESTS.find(q=>q.id===id),count=active?d.counts[id]:0;return {...q,count,complete:count>=q.target}})};
+}
+export function openDaily(s,now){
+ const day=londonParts(now).date;
+ if(s.daily?.day>day)return false;
+ if(s.daily?.day===day)return true; // Never change today's original quest plan.
+ const plan=planForDay(s,day),history=priorLoginHistory(s);
+ s.daily={day,plan,loginClaimed:false,loginDays:s.daily?.loginDays||0,loginHistory:history,counts:Object.fromEntries(plan.map(id=>[id,0]))};return true;
+}
+function addReceipt(s,{id,type,ref,xp:amount=0,items=[],skill=null,points=0,full=null,areas},now){
+ s.rewardReceipts??=[];if(s.rewardReceipts.some(r=>r.id===id))return;
+ s.rewardReceipts.push({id,type,ref,xp:amount,items,skill,points,full,at:iso(now),acknowledged:false,...(areas?{areas}:{} )});
+ if(s.rewardReceipts.length>64){
+  const drop=s.rewardReceipts.findIndex(r=>r.acknowledged);s.rewardReceipts.splice(drop<0?0:drop,1);
+ }
+}
+export function pendingRewards(s){return (s.rewardReceipts||[]).filter(r=>!r.acknowledged)}
+export function acknowledgeRewards(s,ids){
+ if(!Array.isArray(ids)||ids.length<1||ids.length>24||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=='string'||id.length>150))throw Error('Invalid reward acknowledgement');
+ for(const r of s.rewardReceipts||[])if(ids.includes(r.id))r.acknowledged=true;return true;
+}
+export function claimDailyLogin(s,now){
+ if(!openDaily(s,now)||s.daily.loginClaimed)return {ok:false,reason:"Today's gift is already collected or the device date is earlier."};
+ const history=priorLoginHistory(s);s.daily.loginClaimed=true;s.daily.loginDays++;s.daily.loginHistory=[...new Set([...history,s.daily.day])].sort().slice(-30);xp(s,DAILY_LOGIN_XP);addItem(s,'apple',now);activeDay(s,now);
+ addReceipt(s,{id:'login:'+s.daily.day,type:'login',ref:s.daily.day,xp:DAILY_LOGIN_XP,items:['apple']},now);
+ return {ok:true,xp:DAILY_LOGIN_XP};
+}
+function dailyProgress(s,id,now){
+ // The actual app activates today on foreground launch. Direct legacy API
+ // reconciliation must not grant quest XP before M5 has been opened.
+ if(!s.daily||!openDaily(s,now))return;
+ const q=DAILY_QUESTS.find(x=>x.id===id);if(!q||!(s.daily.plan||LEGACY_DAILY).includes(id))return;
+ const old=s.daily.counts[id];if(old>=q.target)return;
+ s.daily.counts[id]=old+1;
+ if(s.daily.counts[id]===q.target){xp(s,q.xp);addReceipt(s,{id:'quest:'+s.daily.day+':'+id,type:'quest',ref:id,xp:q.xp},now)}
+}
+export function visitScene(s,area,now){
+ if(s.trip||typeof area!=='string'||area==='attic'||!Object.hasOwn(AREA_LEVELS,area)||(!(s.unlockedAreas||[]).includes(area)&&profileLevel(s).level<AREA_LEVELS[area]))return false;
+ dailyProgress(s,'scene',now);return true;
+}
+export function progressSnapshot(s){
+ const level=Math.max(profileLevel(s).level,s.progressionVersion===2?1:legacyLevel(s.totalXP));
+ const areas=new Set([...(s.unlockedAreas||[]),...Object.entries(AREA_LEVELS).filter(([,v])=>v<=level).map(([id])=>id),...(s.progressionVersion!==2&&level>=2?['garden']:[]),...(s.progressionVersion!==2&&level>=4?['greenhouse']:[])]);
+ return {xp:s.totalXP,level,areas:[...areas]};
+}
+export function recordGrowth(s,before,now){
+ const level=profileLevel(s).level;if(s.totalXP<=before.xp||level<=before.level)return;
+ const areas=(s.unlockedAreas||[]).filter(id=>!before.areas.includes(id));
+ addReceipt(s,{id:'growth:level-'+level,type:'growth',ref:String(level),areas},now);
+}
+function validateDailyRewards(s){
+ if(s.daily!==undefined&&s.daily!==null){
+  const d=s.daily,plan=d.plan||LEGACY_DAILY;
+  if(!d||!isDay(d.day)||typeof d.loginClaimed!=='boolean'||!Number.isSafeInteger(d.loginDays)||d.loginDays<0||d.loginDays>100000||!Array.isArray(plan)||plan.length!==3||new Set(plan).size!==3||!plan.includes('pet')||plan.filter(id=>['play','snack'].includes(id)).length!==1||plan.filter(id=>['adventure','scene'].includes(id)).length!==1||!d.counts||Object.keys(d.counts).length!==3||plan.some(id=>{const q=DAILY_QUESTS.find(q=>q.id===id);return !q||!Number.isSafeInteger(d.counts[id])||d.counts[id]<0||d.counts[id]>q.target}))throw Error('Invalid daily ritual');
+  if(d.loginHistory!==undefined&&(!Array.isArray(d.loginHistory)||d.loginHistory.length>30||new Set(d.loginHistory).size!==d.loginHistory.length||d.loginHistory.some(day=>!isDay(day)||day>d.day)||d.loginHistory.length>d.loginDays||d.loginClaimed&&!d.loginHistory.includes(d.day)))throw Error('Invalid login history');
+ }
+ const rs=s.rewardReceipts;if(rs===undefined)return;
+ if(!Array.isArray(rs)||rs.length>64||new Set(rs.map(r=>r?.id)).size!==rs.length)throw Error('Invalid reward receipts');
+ for(const r of rs){
+  if(!r||typeof r.id!=='string'||r.id.length>150||typeof r.acknowledged!=='boolean'||!Number.isFinite(Date.parse(r.at))||!Number.isSafeInteger(r.xp)||r.xp<0||r.xp>10000||!Array.isArray(r.items)||r.items.length>3||r.items.some(id=>!ITEMS[id])||!(r.skill===null||SKILLS.includes(r.skill))||!Number.isSafeInteger(r.points)||r.points<0||r.points>5||!(r.full===null||typeof r.full==='boolean'))throw Error('Invalid reward receipt');
+  const q=DAILY_QUESTS.find(q=>q.id===r.ref);
+  const day=r.id.slice(6,16);
+  if(r.type==='quest'){if(!q||!isDay(day)||r.id!=='quest:'+day+':'+q.id||r.xp!==q.xp||r.items.length||r.skill!==null||r.points||r.full!==null)throw Error('Invalid quest receipt')}
+  else if(r.type==='login'){if(!isDay(r.ref)||r.id!=='login:'+r.ref||r.xp!==DAILY_LOGIN_XP||r.items.join()!=='apple'||r.skill!==null||r.points||r.full!==null)throw Error('Invalid login receipt')}
+  else if(r.type==='badge'){if(!BADGES.some(b=>b[0]===r.ref)||r.id!=='badge:'+r.ref||r.xp||r.items.length||r.skill!==null||r.points||r.full!==null)throw Error('Invalid badge receipt')}
+  else if(r.type==='growth'){const l=Number(r.ref);if(!Number.isSafeInteger(l)||l<2||l>10000||r.id!=='growth:level-'+l||r.xp||r.items.length||r.skill!==null||r.points||r.full!==null||!Array.isArray(r.areas)||new Set(r.areas).size!==r.areas.length||r.areas.some(id=>!Object.hasOwn(AREA_LEVELS,id)||AREA_LEVELS[id]>l))throw Error('Invalid level receipt')}
+  else if(r.type==='adventure'){if(!routeInfo(r.ref)||!/^trip:trip-\d+$/.test(r.id)||typeof r.full!=='boolean'||r.full!==(r.skill!==null)||(!r.full&&r.points!==0)||(r.full&&r.points<1))throw Error('Invalid adventure receipt')}
+  else throw Error('Unknown reward receipt');
+ }
+}
 const clamp=(v,lo=0,hi=100)=>Math.max(lo,Math.min(hi,v));
 const iso=n=>new Date(n).toISOString();
 export function londonParts(now){
@@ -113,13 +208,13 @@ export function syncProgression(s){
 }
 export function initial(now=Date.now()){
   const s={version:1,progressionVersion:2,earnedLevelFloor:1,unlockedAreas:['attic'],createdAt:now,totalXP:0,energy:76,happiness:80,affection:0,fullness:60,curiosity:50,luck:10,bond:0,skills:Object.fromEntries(SKILLS.map(k=>[k,1])),
-    interests:{Intelligence:1,Creativity:1,Wisdom:1,Focus:1,Exploration:1,Empathy:1},inventory:[],nextId:1,equipped:null,companion:null,shelfCompanion:null,bedCompanion:null,bedNights:{},trip:null,completedTrips:[],badges:{},journal:[],awakeUntil:0,petDay:'',petCount:0,fruitFinds:0,settings:{motion:true,haptics:false,sound:false},lastTab:'Hoot',lastCollection:'Owned',perks:[],routeVisits:{},favourites:{},activeDays:[],worn:{neck:null,body:null},outfitPresets:[],stitchingMaterials:0,seasonalVisits:{},snackDay:'',snackCount:0,preferenceDays:{fruit:{},route:{}},preferenceCounts:{fruit:{},route:{}},pinnedItems:[],pinnedBadges:[]};
+    interests:{Intelligence:1,Creativity:1,Wisdom:1,Focus:1,Exploration:1,Empathy:1},inventory:[],nextId:1,equipped:null,companion:null,shelfCompanion:null,bedCompanion:null,bedNights:{},trip:null,completedTrips:[],badges:{},journal:[],awakeUntil:0,petDay:'',petCount:0,fruitFinds:0,settings:{motion:true,haptics:false,sound:false},lastTab:'Hoot',lastCollection:'Owned',perks:[],routeVisits:{},favourites:{},activeDays:[],worn:{neck:null,body:null},outfitPresets:[],stitchingMaterials:0,seasonalVisits:{},snackDay:'',snackCount:0,preferenceDays:{fruit:{},route:{}},preferenceCounts:{fruit:{},route:{}},pinnedItems:[],pinnedBadges:[],daily:null,rewardReceipts:[]};
   for(const item of ['apple','bell-ball','toast-the-pigeon-original'])addItem(s,item,now);
   journal(s,'home','A little attic to call home','Hoot has moved in. Apple, Bell Ball and Toast are waiting in the bag.',now);
   return s;
 }
 function journal(s,type,title,body,now){s.journal.unshift({id:'journal-'+s.nextId++,type,title,body,at:iso(now)});}
-export function badge(s,id,now){if(!s.badges[id])s.badges[id]=iso(now)}
+export function badge(s,id,now){if(!s.badges[id]){s.badges[id]=iso(now);if(BADGES.some(b=>b[0]===id))addReceipt(s,{id:'badge:'+id,type:'badge',ref:id},now)}}
 function addItem(s,item,now){const i={instanceId:'item-'+s.nextId++,itemId:item,receivedAt:iso(now),nickname:'',days:{play:[],bed:[],trip:[]}};s.inventory.push(i);return i;}
 const itemById=(s,id)=>s.inventory.find(i=>i.instanceId===id);
 function noteDay(i,kind,now){const day=londonParts(now).date;if(!i.days[kind].includes(day))i.days[kind].push(day);}
@@ -133,16 +228,16 @@ export function togglePin(s,kind,id){if(kind==='badge'){if(!BADGES.some(b=>b[0]=
 
 function activeDay(s,now){s.activeDays??=[];const day=londonParts(now).date;if(!s.activeDays.includes(day)){s.activeDays.push(day);s.activeDays.sort();s.activeDays=s.activeDays.slice(-30);}}
 function xp(s,n){s.totalXP+=n;return n}
-export function pet(s,now){if(s.trip)return 0;activeDay(s,now);if(asleep(s,now))s.awakeUntil=now+300000;else if(londonParts(now).minute>=1350||londonParts(now).minute<420)s.awakeUntil=now+300000;const day=londonParts(now).date;if(s.petDay!==day){s.petDay=day;s.petCount=0;}const reward=s.petCount<4?2:s.petCount<8?1:0;s.petCount++;s.affection=clamp(s.affection+1);s.bond++;s.energy=clamp(s.energy+1);s.happiness=clamp(s.happiness+1);return xp(s,reward);}
+export function pet(s,now){if(s.trip)return 0;activeDay(s,now);if(asleep(s,now))s.awakeUntil=now+300000;else if(londonParts(now).minute>=1350||londonParts(now).minute<420)s.awakeUntil=now+300000;const day=londonParts(now).date;if(s.petDay!==day){s.petDay=day;s.petCount=0;}const reward=s.petCount<4?2:s.petCount<8?1:0;s.petCount++;s.affection=clamp(s.affection+1);s.bond++;s.energy=clamp(s.energy+1);s.happiness=clamp(s.happiness+1);xp(s,reward);dailyProgress(s,'pet',now);return reward;}
 export function poke(s,now){if(s.trip)return false;if(asleep(s,now)){s.awakeUntil=now+300000;return true}return false;}
 export function snackReward(s,it,now){const count=s.snackDay===londonParts(now).date?(s.snackCount||0):0;return count<4?it.xp:count<8?Math.floor(it.xp/2):0}
 export function useItem(s,instanceId,action,now){const i=itemById(s,instanceId),it=i&&ITEMS[i.itemId];if(!it||s.trip)return {ok:false,reason:'Hoot is away or the item is missing.'};if(asleep(s,now)&&action!=='bed')return {ok:false,reason:'Hoot is asleep. A gentle poke wakes him.'};
- if(action==='feed'&&it.kind==='fruit'){noteChoice(s,'fruit',i.itemId,now);s.inventory=s.inventory.filter(x=>x.instanceId!==instanceId);s.fullness=clamp(s.fullness+10);s.energy=clamp(s.energy+it.energy);s.happiness=clamp(s.happiness+it.happy);const day=londonParts(now).date;if(s.snackDay!==day){s.snackDay=day;s.snackCount=0}const gain=snackReward(s,it,now);s.snackCount=(s.snackCount||0)+1;xp(s,gain);let practice=null;if(it.practice&&gain>0){const group=SKILLS.includes(it.practice)?s.skills:s.interests;group[it.practice]=(group[it.practice]||1)+1;practice=it.practice}journal(s,'play','A little snack',it.name+' earned '+gain+' XP.'+(practice?' +1 '+practice:''),now);return {ok:true,xp:gain,practice};}
+ if(action==='feed'&&it.kind==='fruit'){noteChoice(s,'fruit',i.itemId,now);s.inventory=s.inventory.filter(x=>x.instanceId!==instanceId);s.fullness=clamp(s.fullness+10);s.energy=clamp(s.energy+it.energy);s.happiness=clamp(s.happiness+it.happy);const day=londonParts(now).date;if(s.snackDay!==day){s.snackDay=day;s.snackCount=0}const gain=snackReward(s,it,now);s.snackCount=(s.snackCount||0)+1;xp(s,gain);let practice=null;if(it.practice&&gain>0){const group=SKILLS.includes(it.practice)?s.skills:s.interests;group[it.practice]=(group[it.practice]||1)+1;practice=it.practice}journal(s,'play','A little snack',it.name+' earned '+gain+' XP.'+(practice?' +1 '+practice:''),now);dailyProgress(s,'snack',now);return {ok:true,xp:gain,practice};}
  if(action==='wear'&&OUTFIT_SLOTS.includes(it.kind)){activeDay(s,now);const wasWorn=it.kind==='hat'?s.equipped===instanceId:s.worn?.[it.kind]===instanceId;if(it.kind==='hat')s.equipped=wasWorn?null:instanceId;else{s.worn??={neck:null,body:null};s.worn[it.kind]=wasWorn?null:instanceId}if(!wasWorn){bumpCount(i,'play');noteDay(i,'play',now)}return {ok:true,xp:0}}
  if(action==='give'&&it.kind==='plushie'){activeDay(s,now);s.companion=instanceId;if(s.shelfCompanion===instanceId)s.shelfCompanion=null;bumpCount(i,'play');noteDay(i,'play',now);s.happiness=clamp(s.happiness+3);return {ok:true,xp:0};}
  if(action==='shelf'&&it.kind==='plushie'){if(s.companion===instanceId)s.companion=null;s.shelfCompanion=instanceId;return {ok:true,xp:0};}
  if(action==='bed'&&it.kind==='plushie'){s.bedCompanion=instanceId;return {ok:true,xp:0};}
- if(action==='play'&&(it.kind==='toy'||it.kind==='plushie')){activeDay(s,now);bumpCount(i,'play');noteDay(i,'play',now);s.happiness=clamp(s.happiness+2);s.curiosity=clamp(s.curiosity+1);return {ok:true,xp:0};}
+ if(action==='play'&&(it.kind==='toy'||it.kind==='plushie')){activeDay(s,now);bumpCount(i,'play');noteDay(i,'play',now);s.happiness=clamp(s.happiness+2);s.curiosity=clamp(s.curiosity+1);dailyProgress(s,'play',now);return {ok:true,xp:0};}
  return {ok:false,reason:'That action does not fit this item.'};}
 
 export function currentOutfit(s){return Object.fromEntries(OUTFIT_SLOTS.map(k=>[k,k==='hat'?s.equipped||null:s.worn?.[k]||null]));}
@@ -179,7 +274,7 @@ export function settleTrip(s,now){const t=s.trip;if(!t)return null;if(s.complete
  if(p.full){s.skills[t.skill]+=p.practicePoints;badge(s,'first-flight',now);s.routeVisits??={};const route=routeInfo(t.route);if(route)noteChoice(s,'route',route.id,t.end);if(route?.season){s.seasonalVisits??={};const key=route.seasonId+':'+route.edition;s.seasonalVisits[key]=(s.seasonalVisits[key]||0)+1;if(SEASONS.every(x=>Object.keys(s.seasonalVisits).some(k=>k.startsWith(x.name+':'))))badge(s,'four-seasons',now)}else if(route){s.routeVisits[route.id]=(s.routeVisits[route.id]||0)+1;const visits=Object.keys(s.routeVisits).filter(id=>ROUTES.some(r=>r.id===id));if(visits.length>=3)badge(s,'little-explorer',now);if(visits.length>=8)badge(s,'world-wanderer',now)}if(t.passenger){const i=itemById(s,t.passenger);if(i){bumpCount(i,'trip');noteDay(i,'trip',t.end);activeDay(s,t.end)}}}else badge(s,'home-before-tea',now);
  if(t.passenger&&itemById(s,t.passenger))s.companion=t.passenger;
  if(new Set(s.inventory.filter(i=>ITEMS[i.itemId]?.kind==='plushie'&&/robin|pigeon|owl|puffin|magpie|kingfisher|duck/.test(i.itemId)).map(i=>i.itemId)).size>=5)badge(s,'flock',now);
- journal(s,'trip',p.full?t.route+' · Home again':'Home before tea · '+t.route,p.xp+' XP'+(names.length?' · '+names.join(', '):' · no finds yet')+(p.practice?' · '+p.practice+' practice +'+p.practicePoints:''),now);s.journal[0].postcard={route:routeInfo(t.route)?.id||'garden-gate',full:p.full,departedAt:iso(t.start),returnedAt:iso(now)};return p;}
+ journal(s,'trip',p.full?t.route+' · Home again':'Home before tea · '+t.route,p.xp+' XP'+(names.length?' · '+names.join(', '):' · no finds yet')+(p.practice?' · '+p.practice+' practice +'+p.practicePoints:''),now);s.journal[0].postcard={route:routeInfo(t.route)?.id||'garden-gate',full:p.full,departedAt:iso(t.start),returnedAt:iso(now)};addReceipt(s,{id:'trip:'+t.id,type:'adventure',ref:routeInfo(t.route)?.id||'garden-gate',xp:p.xp,items:[p.fruit,p.standard,p.final].filter(Boolean),skill:p.practice,points:p.practicePoints,full:p.full},now);if(p.full)dailyProgress(s,'adventure',now);return p;}
 export function reconcile(s,now){let changed=syncProgression(s),result=null;if(s.trip&&now>=s.trip.end){result=settleTrip(s,now);changed=true;}
  const parts=londonParts(now);if(!s.trip&&asleep(s,now)&&s.bedCompanion){const i=itemById(s,s.bedCompanion);const date=parts.minute<420?londonParts(now-12*3600000).date:parts.date;if(i&&!i.days.bed.includes(date)){bumpCount(i,'bed');i.days.bed.push(date);badge(s,'soft-spot',now);activeDay(s,parts.minute<420?now-12*3600000:now);changed=true;}}
  if(now-s.createdAt>=365*86400000&&!s.badges['one-year']){badge(s,'one-year',now);changed=true}if(syncProgression(s))changed=true;if(syncFavourites(s))changed=true;return {changed,result};}
@@ -189,10 +284,18 @@ function favouriteScore(s,i,kind){return countRecent(s,kind==='bedtime'?i.days.b
 export function favourite(s,kind){
  const prior=s.favourites?.[kind];const eligible=i=>{const k=ITEMS[i.itemId]?.kind;if(kind==='possession')return !!k&&k!=='fruit';if(kind==='outfit')return OUTFIT_SLOTS.includes(k);if(kind==='bedtime')return k==='plushie';return k===kind};
  const scored=s.inventory.filter(eligible).map(i=>({i,count:favouriteScore(s,i,kind)})).filter(o=>o.count>=3).sort((a,b)=>b.count-a.count||Number(b.i.instanceId===prior)-Number(a.i.instanceId===prior)||a.i.receivedAt.localeCompare(b.i.receivedAt)||a.i.instanceId.localeCompare(b.i.instanceId));return scored[0]?.i||null;}
+// Spontaneous snuggles are intentional: active companion or earned favourite.
+// A plushie merely owned or placed on a shelf does not qualify.
+export function cuddleCandidates(s,sleeping=false){
+ const ids=[...(sleeping?[s.bedCompanion,favourite(s,'bedtime')?.instanceId]:[]),s.companion,favourite(s,'plushie')?.instanceId];
+ return [...new Set(ids.filter(Boolean))].map(id=>itemById(s,id)).filter(i=>i&&ITEMS[i.itemId]?.kind==='plushie');
+}
+export function cuddleCompanion(s,sleeping=false){return cuddleCandidates(s,sleeping)[0]||null;}
+export function canCuddle(s,instanceId,sleeping=false){return cuddleCandidates(s,sleeping).some(i=>i.instanceId===instanceId);}
 export function favouriteChoice(s,kind){if(!['fruit','route'].includes(kind))return null;const all=s.preferenceDays?.[kind]||{},prior=s.favourites?.[kind];
  return Object.entries(all).filter(([id])=>kind==='fruit'?ITEMS[id]?.kind==='fruit':routeInfo(id)).map(([id,days])=>({id,count:countRecent(s,days),lifetime:s.preferenceCounts?.[kind]?.[id]||days.length})).filter(o=>o.count>=3).sort((a,b)=>b.count-a.count||Number(b.id===prior)-Number(a.id===prior)||a.id.localeCompare(b.id))[0]||null;}
 export function syncFavourites(s){let changed=false;if(!s.activeDays){s.activeDays=[...new Set(s.inventory.flatMap(x=>[...x.days.play,...x.days.bed,...x.days.trip]))].sort().slice(-30);changed=true}if(!s.favourites){s.favourites={};changed=true}for(const k of ['plushie','toy','hat','possession','outfit','bedtime','fruit','route']){const next=['fruit','route'].includes(k)?favouriteChoice(s,k)?.id||null:favourite(s,k)?.instanceId||null;if((s.favourites[k]||null)!==next){if(next)s.favourites[k]=next;else delete s.favourites[k];changed=true}}return changed;}
 function validTrip(t){if(!Number.isFinite(t.start)||!Number.isFinite(t.end)||!SKILLS.includes(t.skill)||!ALL_FRUIT.includes(t.fruit))return false;if(t.ruleVersion===1)return FRUIT.includes(t.fruit)&&t.route==='Garden Gate'&&t.end===t.start+300000&&ROUTE_POOL.includes(t.standard)&&ROUTE_POOL.includes(t.final);const r=routeInfo(t.routeId);return t.ruleVersion===2&&r?.name===t.route&&r.fruitPool.includes(t.fruit)&&r.id!=='garden-gate'&&t.end===t.start+r.minutes*60000&&t.baseXP===r.xp&&t.practicePoints===r.practice&&routeSkills(r).includes(t.skill)&&r.pool.includes(t.standard)&&(r.pool.includes(t.final)||r.seasonalPool?.includes(t.final))&&(!r.season||t.seasonEdition===r.edition&&isSeasonOpen(r,t.start))&&['Common','Uncommon'].includes(ITEMS[t.standard]?.rarity)}
 export function validateSave(s){if(!s||s.version!==SAVE_VERSION||!Number.isFinite(s.createdAt)||!Number.isSafeInteger(s.totalXP)||s.totalXP<0||!Number.isSafeInteger(s.nextId)||s.nextId<1||!Array.isArray(s.inventory)||!Array.isArray(s.journal)||!Array.isArray(s.completedTrips)||!s.badges||!s.skills||!s.interests||!s.settings)throw new Error('Unsupported or damaged Hoot save');if(s.progressionVersion!==undefined&&(s.progressionVersion!==2||!Number.isSafeInteger(s.earnedLevelFloor)||s.earnedLevelFloor<1||s.earnedLevelFloor>10000||!Array.isArray(s.unlockedAreas)||s.unlockedAreas.some(x=>!Object.hasOwn(AREA_LEVELS,x))||new Set(s.unlockedAreas).size!==s.unlockedAreas.length))throw Error('Invalid progression metadata');const ids=new Set();for(const i of s.inventory){if(!i||typeof i.instanceId!=='string'||ids.has(i.instanceId)||typeof i.itemId!=='string'||typeof i.receivedAt!=='string'||!i.days||!['play','bed','trip'].every(k=>Array.isArray(i.days[k])))throw new Error('Invalid item instance');ids.add(i.instanceId)}for(const k of SKILLS)if(!Number.isSafeInteger(s.skills[k])||s.skills[k]<1)throw new Error('Invalid skill');for(const k of ['energy','happiness','affection','fullness','curiosity','luck','bond'])if(!Number.isFinite(s[k])||s[k]<0)throw new Error('Invalid stat');if(s.perks!==undefined&&(!Array.isArray(s.perks)||new Set(s.perks).size!==s.perks.length||s.perks.some(id=>!PERKS.some(p=>p.id===id))))throw Error('Invalid learned perks');if(s.activeDays!==undefined&&(!Array.isArray(s.activeDays)||s.activeDays.length>30||s.activeDays.some(x=>typeof x!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x))))throw Error('Invalid active days');if(s.routeVisits!==undefined&&(!s.routeVisits||typeof s.routeVisits!=='object'||Array.isArray(s.routeVisits)||Object.entries(s.routeVisits).some(([k,v])=>!routeInfo(k)||!Number.isSafeInteger(v)||v<1)))throw Error('Invalid route visits');if(s.worn!==undefined&&(!s.worn||typeof s.worn!=='object'||Array.isArray(s.worn)||OUTFIT_SLOTS.filter(k=>k!=='hat').some(k=>s.worn[k]!==null&&s.worn[k]!==undefined&&ITEMS[itemById(s,s.worn[k])?.itemId]?.kind!==k)))throw Error('Invalid outfit');if(s.snackCount!==undefined&&(!Number.isSafeInteger(s.snackCount)||s.snackCount<0))throw Error('Invalid snack count');if(s.preferenceDays!==undefined){if(!s.preferenceDays||typeof s.preferenceDays!=='object'||Array.isArray(s.preferenceDays)||Object.entries(s.preferenceDays).some(([kind,values])=>!['fruit','route'].includes(kind)||!values||typeof values!=='object'||Array.isArray(values)||Object.entries(values).some(([id,days])=>!(kind==='fruit'?ITEMS[id]?.kind==='fruit':routeInfo(id))||!Array.isArray(days)||days.length>30||new Set(days).size!==days.length||days.some(d=>typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d)))))throw Error('Invalid preferences')}
  if(s.preferenceCounts!==undefined){if(!s.preferenceCounts||typeof s.preferenceCounts!=='object'||Array.isArray(s.preferenceCounts)||Object.entries(s.preferenceCounts).some(([kind,values])=>!['fruit','route'].includes(kind)||!values||typeof values!=='object'||Array.isArray(values)||Object.entries(values).some(([id,count])=>!(kind==='fruit'?ITEMS[id]?.kind==='fruit':routeInfo(id))||!Number.isSafeInteger(count)||count<0)))throw Error('Invalid preference counts')}
- if(s.pinnedItems!==undefined&&(!Array.isArray(s.pinnedItems)||new Set(s.pinnedItems).size!==s.pinnedItems.length||s.pinnedItems.some(id=>typeof id!=='string')))throw Error('Invalid pinned items');if(s.pinnedBadges!==undefined&&(!Array.isArray(s.pinnedBadges)||new Set(s.pinnedBadges).size!==s.pinnedBadges.length||s.pinnedBadges.some(id=>!BADGES.some(b=>b[0]===id))))throw Error('Invalid pinned badges');if(s.outfitPresets!==undefined&&(!Array.isArray(s.outfitPresets)||s.outfitPresets.length>5||s.outfitPresets.some(o=>!o||typeof o.id!=='string'||typeof o.name!=='string'||!o.name.trim()||o.name.length>36||!validOutfit(s,o.slots))||new Set(s.outfitPresets.map(o=>o.id)).size!==s.outfitPresets.length))throw Error('Invalid saved outfits');if(s.stitchingMaterials!==undefined&&(!Number.isSafeInteger(s.stitchingMaterials)||s.stitchingMaterials<0))throw Error('Invalid materials');if(s.journal.some(e=>!e||e.note!==undefined&&(typeof e.note!=='string'||e.note.length>500)||e.postcard!==undefined&&(!e.postcard||!routeInfo(e.postcard.route)||typeof e.postcard.full!=='boolean'||!Number.isFinite(Date.parse(e.postcard.departedAt))||!Number.isFinite(Date.parse(e.postcard.returnedAt)))))throw Error('Invalid scrapbook entry');if(s.trip&&!validTrip(s.trip))throw new Error('Invalid trip');return s;}
+ if(s.pinnedItems!==undefined&&(!Array.isArray(s.pinnedItems)||new Set(s.pinnedItems).size!==s.pinnedItems.length||s.pinnedItems.some(id=>typeof id!=='string')))throw Error('Invalid pinned items');if(s.pinnedBadges!==undefined&&(!Array.isArray(s.pinnedBadges)||new Set(s.pinnedBadges).size!==s.pinnedBadges.length||s.pinnedBadges.some(id=>!BADGES.some(b=>b[0]===id))))throw Error('Invalid pinned badges');if(s.outfitPresets!==undefined&&(!Array.isArray(s.outfitPresets)||s.outfitPresets.length>5||s.outfitPresets.some(o=>!o||typeof o.id!=='string'||typeof o.name!=='string'||!o.name.trim()||o.name.length>36||!validOutfit(s,o.slots))||new Set(s.outfitPresets.map(o=>o.id)).size!==s.outfitPresets.length))throw Error('Invalid saved outfits');if(s.stitchingMaterials!==undefined&&(!Number.isSafeInteger(s.stitchingMaterials)||s.stitchingMaterials<0))throw Error('Invalid materials');if(s.journal.some(e=>!e||e.note!==undefined&&(typeof e.note!=='string'||e.note.length>500)||e.postcard!==undefined&&(!e.postcard||!routeInfo(e.postcard.route)||typeof e.postcard.full!=='boolean'||!Number.isFinite(Date.parse(e.postcard.departedAt))||!Number.isFinite(Date.parse(e.postcard.returnedAt)))))throw Error('Invalid scrapbook entry');if(s.trip&&!validTrip(s.trip))throw new Error('Invalid trip');validateDailyRewards(s);return s;}

@@ -23,7 +23,7 @@ function harnessDOM(){
   getAttribute(k){return this.attributes[k]??this[k]??null}
   replaceChildren(...c){this.children=c;this.textContent='';this.innerHTML=''}
   append(c){this.children.push(c)}
-  remove(){}focus(){}scrollIntoView(){}
+  remove(){}focus(){}scrollIntoView(){}showModal(){this.open=true}close(){this.open=false}
   querySelector(q){if(q==='img')return this.image??=(new Element());if(q==='button')return new Element();return null}
   getContext(){return new Proxy({},{get:(target,p)=>target[p]??(()=>{}),set:(target,p,v)=>(target[p]=v,true)})}
  }
@@ -35,7 +35,7 @@ function harnessDOM(){
 }
 test('real Pages controller fails closed, pairs once, fetches protected art, preserves cloud behavior and silently reconnects',async()=>{
  execFileSync(process.execPath,['scripts/build-pages.mjs'],{cwd:ROOT,env:{...process.env,HOOT_API_ORIGIN:BACKEND,HOOT_PAGES_RELEASE_APPROVED:'yes'}});
- const now=Date.now(),d=new DatabaseSync(':memory:');d.exec(readFileSync(new URL('../worker/schema.sql',import.meta.url),'utf8'));
+ const now=Date.UTC(2027,0,15,12),d=new DatabaseSync(':memory:');d.exec(readFileSync(new URL('../worker/schema.sql',import.meta.url),'utf8'));
  const DB={prepare(sql){return {bind(...args){args=args.map(x=>x instanceof ArrayBuffer?new Uint8Array(x):x);return {async first(){return d.prepare(sql).get(...args)||null},async all(){return {results:d.prepare(sql).all(...args)}},async run(){return {meta:{changes:Number(d.prepare(sql).run(...args).changes)}}}}}}}};
  const s=initial(now);s.chatEnabled=true;s.chatEvents=[];s.actionReceipts=[];s.totalXP=343;s.skills.Run=2;s.earnedLevelFloor=3;s.unlockedAreas=['attic','garden'];s.awakeUntil=now+5_000_000;
  d.prepare('INSERT INTO home_saves VALUES(?,?,?,?)').run('hoot-owner',7,JSON.stringify(s),now);d.exec('UPDATE bridge_control SET active=1 WHERE id=1');
@@ -59,20 +59,28 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   assert.equal(dom.el('home').hidden,true);assert.ok(!paths.some(x=>x.path==='/api/save'||x.path.startsWith('/assets/')));
   dom=harnessDOM();globals(dom,'#code='+code);await import('../dist/app.mjs?pair');await eventual(()=>!dom.el('home').hidden);
   assert.equal(dom.el('access').hidden,true);assert.equal(globalThis.location.hash,'');
+  await eventual(()=>dom.el('reward-dialog').open);assert.match(dom.el('reward-list').innerHTML,/daily welcome gift/);assert.match(dom.el('reward-total').textContent,/4 XP/);await dom.el('reward-dismiss').onclick();assert.equal(dom.el('reward-dialog').open,false);
   assert.match(dom.el('scene-art').src,/^blob:/);assert.match(dom.el('owl-img').style['--hoot-atlas'],/blob:/);
   assert.deepEqual(paths.filter(x=>x.path.startsWith('/assets/')).map(x=>x.path.slice(8)).sort(),FILES.sort());assert.ok(paths.filter(x=>x.path.startsWith('/assets/')).every(x=>x.hasSession));
   assert.ok(persistentDevice.key);assert.equal(persistentDevice.key.extractable,false);assert.equal(persistentDevice.token,undefined);
   await dom.el('room-next').onclick();assert.equal(dom.el('area-name').textContent,'The Garden');
   dom.el('bag-btn').onclick();assert.match(dom.el('panel').innerHTML,/blob:/);dom.el('close-sheet').onclick();
-  dom.el('menu-btn').onclick();assert.match(dom.el('panel').innerHTML,/Level 3/);
+  dom.el('menu-btn').onclick();assert.match(dom.el('panel').innerHTML,/Level 3/);assert.match(dom.el('panel').innerHTML,/Daily quests/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'pet'}})}});
-  assert.equal(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json).totalXP,345);
+  assert.equal(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json).totalXP,349);
   // M4: learnt perk purchase and specific non-Garden route from the actual controller.
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'learn-perk',perk:'quick-feet'}})}});
   let state=JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
-  assert.ok(state.perks.includes('quick-feet'));assert.equal(state.totalXP,345);
+  assert.ok(state.perks.includes('quick-feet'));assert.equal(state.totalXP,349);
+  assert.equal(dom.el('reward-dialog').open,true);assert.match(dom.el('reward-list').innerHTML,/First Trick/);
+  await dom.el('reward-dismiss').onclick();assert.equal(dom.el('reward-dialog').open,false);
+  await dom.el('tabs').dispatch('click',{target:{closest:()=>({dataset:{tab:'Quests'}})}});
+  assert.match(dom.el('panel').innerHTML,/A little affection/);assert.match(dom.el('panel').innerHTML,/1 of 3|1 \/ 3/);
+  assert.match(dom.el('panel').innerHTML,/Collected today/);assert.match(dom.el('panel').innerHTML,/Recent rewards/);assert.match(dom.el('panel').innerHTML,/gift-calendar/);
+  await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'claim-login'}})}});
+  assert.equal(dom.el('reward-dialog').open,false);assert.equal(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json).totalXP,349);
   await dom.el('tabs').dispatch('click',{target:{closest:()=>({dataset:{tab:'Adventures'}})}});
-  assert.match(dom.el('panel').innerHTML,/Cloud Observatory/);assert.match(dom.el('panel').innerHTML,/Level 22/);
+  assert.match(dom.el('panel').innerHTML,/Cloud Observatory/);assert.match(dom.el('panel').innerHTML,/adventure-depart/);assert.match(dom.el('panel').innerHTML,/departure-card/);assert.match(dom.el('panel').innerHTML,/Level 22/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{route:'orchard-lane'}})}});
   assert.match(dom.el('panel').innerHTML,/15 min/);assert.match(dom.el('panel').innerHTML,/25 XP/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'depart'}})}});

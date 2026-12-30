@@ -3,7 +3,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 const mode=process.argv[2],pkg=JSON.parse(await readFile('www/release.json','utf8'));
 if(!['ci-fixture','owner-local','owner-skeleton'].includes(mode))throw Error('Specify package mode.');
 if(pkg.audience!==(mode==='owner-local'?'owner-private':'ci-fixture')||pkg.target!=='native-bundle')throw Error('Wrong package audience');
-const expected=mode==='ci-fixture'?'com.hoot.localbeta.fixture':'com.hoot.localbeta';
+const expected=mode==='ci-fixture'?'com.hoot.localbeta.fixture':'com.hoot.developerbeta';
 const config=JSON.parse(await readFile('capacitor.config.json','utf8'));if(config.appId!==expected||config.server?.url||config.server?.allowNavigation)throw Error('Wrong native isolation or remote server');
 const manifest='android/app/src/main/AndroidManifest.xml',gradle='android/app/build.gradle';
 let xml=await readFile(manifest,'utf8');if(!xml.includes('android:allowBackup="true"')&&!xml.includes('android:allowBackup="false"'))throw Error('Unexpected application manifest');

@@ -19,7 +19,7 @@ const adapter='a'.repeat(64),migration='b'.repeat(64),png=Buffer.from('iVBORw0KG
 function build(){execFileSync(process.execPath,['scripts/build-pages.mjs'],{cwd:ROOT,env:{...process.env,HOOT_API_ORIGIN:BACKEND,HOOT_PAGES_RELEASE_APPROVED:'yes'}})}
 test('Pages artifact contains source only; CSP uses configured public Worker',()=>{
  build();
- const files=readdirSync(new URL('../dist/',import.meta.url));assert.deepEqual(files.sort(),['.nojekyll','app.mjs','backend-config.mjs','browser-export.mjs','device-store.mjs','hoot-motion.mjs','index.html','pages-transport.mjs','platform.mjs','release.json','simulation.mjs','style.css','world.mjs'].sort());
+ const files=readdirSync(new URL('../dist/',import.meta.url));assert.deepEqual(files.sort(),['.nojekyll','app.mjs','backend-config.mjs','browser-export.mjs','cottage-piano.mp3','MUSIC-NOTICE.md','music.mjs','device-store.mjs','hoot-motion.mjs','index.html','pages-transport.mjs','platform.mjs','release.json','simulation.mjs','style.css','world.mjs'].sort());
  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8'),app=readFileSync(new URL('../dist/app.mjs',import.meta.url),'utf8'),css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
  assert.match(html,/id="home"[^>]*hidden inert/);assert.ok(!html.includes('__HOOT_API_ORIGIN__'));assert.match(html,/connect-src https:\/\/backend\.example/);assert.match(html,/img-src 'self' blob:/);
  assert.doesNotMatch(html+app+css,/\.\/assets\/|chatgpt\.site|openStore|api\/save\/initialize|restore-file|store\.transact/);
@@ -45,7 +45,7 @@ test('actual Pages UI: anonymous gate, one-time pairing, all protected art, clou
     const req=route.request(),url=new URL(req.url());
     if(url.origin===ORIGIN){
      const name=url.pathname==='/Hoot/'?'index.html':url.pathname.slice('/Hoot/'.length);if(!/^[a-zA-Z0-9_.-]+$/.test(name))return route.abort();
-     const content=readFileSync(new URL('../dist/'+name,import.meta.url));const type=name.endsWith('.mjs')?'text/javascript':name.endsWith('.css')?'text/css':'text/html';return route.fulfill({status:200,contentType:type,body:content});
+     const content=readFileSync(new URL('../dist/'+name,import.meta.url));const type=name.endsWith('.mjs')?'text/javascript':name.endsWith('.css')?'text/css':name.endsWith('.mp3')?'audio/mpeg':'text/html';return route.fulfill({status:200,contentType:type,body:content});
     }
     if(url.origin===BACKEND){
      const method=req.method(),hdr=await req.allHeaders();paths.push({path:url.pathname,method,hasSession:!!hdr['x-hoot-session']});
@@ -60,6 +60,7 @@ test('actual Pages UI: anonymous gate, one-time pairing, all protected art, clou
   assert.ok(!paths.some(p=>p.path==='/api/save'||p.path.startsWith('/assets/')));
   await page.goto(ORIGIN+'/Hoot/#code='+code);await page.locator('#home').waitFor({state:'visible',timeout:12000});
   assert.equal(await page.locator('#access').isVisible(),false);assert.equal(new URL(page.url()).hash,'');
+  await page.locator('#reward-dialog[open]').waitFor({state:'visible'});assert.match(await page.locator('#reward-total').textContent(),/4 XP/);await page.locator('#reward-dismiss').click();await page.locator('#reward-dialog').waitFor({state:'hidden'});
   assert.equal(await page.locator('#scene-art').getAttribute('src').then(x=>x.startsWith('blob:')),true);
   assert.match(await page.locator('#owl-img').evaluate(x=>x.style.getPropertyValue('--hoot-atlas')),/blob:/);
   assert.deepEqual(paths.filter(p=>p.method==='GET'&&p.path.startsWith('/assets/')).map(p=>p.path.slice(8)).sort(),FILES.sort());
@@ -67,8 +68,10 @@ test('actual Pages UI: anonymous gate, one-time pairing, all protected art, clou
   await page.locator('#room-next').click();await page.waitForFunction(()=>document.getElementById('area-name').textContent==='The Garden');
   await page.locator('#bag-btn').click();assert.equal(await page.locator('#panel img.item-sprite[src^="blob:"]').count(),2);await page.locator('#close-sheet').click();
   await page.locator('#menu-btn').click();assert.match(await page.locator('#panel').textContent(),/Level 3/);
-  await page.locator('#panel [data-action=pet]').click();await page.waitForFunction(()=>document.getElementById('panel').textContent.includes('345 lifetime XP'));
-  assert.equal(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json).totalXP,345);
+  await page.locator('#panel [data-action=pet]').click();await page.waitForFunction(()=>document.getElementById('panel').textContent.includes('349 lifetime XP'));
+  assert.equal(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json).totalXP,349);
+  await page.locator('[data-tab=Quests]').click();assert.equal(await page.locator('#panel [data-action=claim-login]').isDisabled(),true);assert.match(await page.locator('#panel').textContent(),/Recent rewards/);
+  assert.match(await page.locator('#panel').textContent(),/Collected today/);
   const exchanges=paths.filter(p=>p.path==='/api/pages/exchange'&&p.method==='POST').length;
   await page.reload();await page.locator('#home').waitFor({state:'visible',timeout:12000});
   assert.equal(paths.filter(p=>p.path==='/api/pages/exchange'&&p.method==='POST').length,exchanges);

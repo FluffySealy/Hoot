@@ -1,0 +1,69 @@
+name: Hoot reviewed cloud and Pages release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/hoot-release.json']
+permissions:
+  contents: read
+concurrency:
+  group: hoot-reviewed-production
+  cancel-in-progress: false
+jobs:
+  review-build-deploy-worker:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      pages: read
+    defaults:
+      run:
+        working-directory: pages-next
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Check explicit approval of exact reviewed source tree
+        id: marker
+        run: |
+          version="$(node scripts/check-reviewed-release.mjs)"
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - name: Shared engine, UI and binding-safety regression
+        run: |
+          node scripts/bundle-worker.mjs
+          git diff --exit-code -- worker/bundle.mjs
+          node --test --test-concurrency=1 test/*.test.mjs beta-local/release/test.mjs beta-local/native/updates.test.mjs
+      - name: Build reviewed Pages release before touching backend
+        env:
+          HOOT_API_ORIGIN: https://hoot-home-api.developmentconnor.workers.dev
+          HOOT_PAGES_RELEASE_APPROVED: 'yes'
+          HOOT_VERSION: ${{ steps.marker.outputs.version }}
+        run: node scripts/build-pages.mjs
+      - name: Verify existing Worker and only then deploy reviewed module
+        env:
+          HOOT_WORKER_DEPLOY_TOKEN: ${{ secrets.HOOT_WORKER_DEPLOY_TOKEN }}
+          HOOT_CLOUDFLARE_ACCOUNT_ID: ${{ vars.HOOT_CLOUDFLARE_ACCOUNT_ID }}
+          HOOT_EXPECTED_D1_ID: ${{ vars.HOOT_EXPECTED_D1_ID }}
+          HOOT_DEPLOY_MODE: deploy
+          HOOT_DEPLOY_CONFIRM: DEPLOY-HOOT
+        run: node scripts/deploy-worker.mjs
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        with:
+          path: pages-next/dist
+  publish-pages:
+    needs: review-build-deploy-worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
