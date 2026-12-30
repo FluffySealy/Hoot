@@ -5,7 +5,7 @@ const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const token='fixture-worker-token-not-real';
 const bundle=Buffer.from('export default {fetch(){return new Response("fixture")}}');
 const bindings=[{name:'DB',type:'d1',id:id(1)},{name:'PAGES_ORIGIN',type:'plain_text',text:'https://fluffysealy.github.io'},{name:'HOOT_ADAPTER_SECRET',type:'secret_text'},{name:'OPENWEATHER_API_KEY',type:'secret_text'}];
-function fixture({drift=false,wrongDb=false,lostSecret=false,staged=false,tamper=false}={}){
+function fixture({drift=false,wrongDb=false,lostSecret=false,staged=false,tamper=false,activeTamper=false}={}){
  let active=id(2), latest=staged?id(9):active, deployment=id(3), candidate=null;
  const requests=[];
  const current={id:active,bindings:wrongDb?bindings.map(x=>x.name==='DB'?{...x,id:id(9)}:x):bindings,compatibility_date:'2026-12-01',compatibility_flags:[]};
@@ -19,7 +19,7 @@ function fixture({drift=false,wrongDb=false,lostSecret=false,staged=false,tamper
   let result;
   if(path===deployments&&opt.method==='GET')result={deployments:[{id:deployment,versions:[{version_id:active,percentage:100}]}]};
   else if(path===versions&&opt.method==='GET')result=[{id:latest}];
-  else if(path===versions+'/'+id(2))result=current;
+  else if(path===versions+'/'+id(2))result=u.search==='?include=modules'?{...current,main_module:'bundle.mjs',modules:[{name:'bundle.mjs',content_base64:(activeTamper?Buffer.from('wrong'):bundle).toString('base64')}]}:current;
   else if(path===versions&&opt.method==='POST'){
    assert.equal(u.search,'?deploy=false');
    assert.deepEqual(body.bindings,bindings.map(b=>({name:b.name,type:'inherit',version_id:id(2)})).sort((a,b)=>a.name.localeCompare(b.name)));
@@ -45,3 +45,6 @@ for(const [name,options,error] of [
  ['candidate module modified',{tamper:true},/digest differs/],
  ['concurrent draft',{drift:true},/changed during review/],
 ]) test(name+' blocks deployment',async()=>{const f=fixture(options);await assert.rejects(f.run('deploy'),error);assert.ok(!f.requests.some(r=>r.method==='POST'&&r.path.endsWith('/deployments')))});
+
+test('frontend-only marker verifies exact active bytes and never writes, even with a staged draft',async()=>{const f=fixture({staged:true});const r=await f.run('verify-existing');assert.equal(r.activeVersion,id(2));assert.ok(f.requests.every(x=>x.method==='GET'));assert.ok(f.requests.some(x=>x.query==='?include=modules'))});
+test('frontend-only marker refuses an active bundle mismatch',async()=>{const f=fixture({activeTamper:true});await assert.rejects(f.run('verify-existing'),/digest differs/);assert.ok(f.requests.every(x=>x.method==='GET'))});

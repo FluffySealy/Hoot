@@ -3,7 +3,7 @@
 import {readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 export function verifyMarker(marker,tree,ref){
- if(ref!=='refs/heads/main'||!marker||marker.schema!==1||marker.worker!=='DEPLOY-HOOT'||marker.pages!=='PUBLISH-HOOT'||!/^\d+\.\d+\.\d+(?:-beta\.\d+)?$/.test(marker.version||'')||!/^[0-9a-f]{40}$/.test(tree)||marker.reviewedTree!==tree)throw Error('No explicit release for this exact main source tree.');
+ if(ref!=='refs/heads/main'||!marker||marker.schema!==1||!['DEPLOY-HOOT','VERIFY-HOOT'].includes(marker.worker)||marker.pages!=='PUBLISH-HOOT'||!/^\d+\.\d+\.\d+(?:-beta\.\d+)?$/.test(marker.version||'')||!/^[0-9a-f]{40}$/.test(tree)||marker.reviewedTree!==tree)throw Error('No explicit release for this exact main source tree.');
  return marker.version;
 }
 if(process.argv[1]&&process.argv[1].endsWith('check-reviewed-release.mjs')){

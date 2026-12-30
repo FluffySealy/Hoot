@@ -7,5 +7,6 @@ test('reviewed release only accepts the exact pinned main source and both explic
  assert.throws(()=>verifyMarker(m,'b'.repeat(40),'refs/heads/main'));
  assert.throws(()=>verifyMarker(m,tree,'refs/heads/other'));
  assert.throws(()=>verifyMarker({...m,worker:'verify'},tree,'refs/heads/main'));
+ assert.equal(verifyMarker({...m,worker:'VERIFY-HOOT'},tree,'refs/heads/main'),'0.5.0-beta.4');
  assert.throws(()=>verifyMarker({...m,pages:''},tree,'refs/heads/main'));
 });
