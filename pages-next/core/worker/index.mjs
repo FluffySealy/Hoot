@@ -31,7 +31,7 @@ async function initialize(db,owner,local,now){
 async function update(db,owner,fn,now=Date.now()){
  for(let attempt=0;attempt<8;attempt++){
   const old=await row(db,owner);if(!old)return {exists:false,serverTime:now};
-  const s=enrich(Sim.validateSave(JSON.parse(old.state_json)));const rec=Sim.reconcile(s,now);const before=JSON.stringify(s);const result=fn(s);Sim.syncProgression(s);const text=JSON.stringify(s);if(text.length>900000)throw Error('Save is too large. Export it and contact Hoot before proceeding.');
+  const s=enrich(Sim.validateSave(JSON.parse(old.state_json)));const rec=Sim.reconcile(s,now);const before=JSON.stringify(s);const result=fn(s);Sim.syncProgression(s);Sim.syncFavourites(s);const text=JSON.stringify(s);if(text.length>900000)throw Error('Save is too large. Export it and contact Hoot before proceeding.');
   if(text===before&&!rec.changed)return {...resultState(old,s,now),result,returned:rec.result};
   const cas=await db.prepare('UPDATE home_saves SET revision=revision+1,state_json=?1,updated_at=?2 WHERE owner_id=?3 AND revision=?4').bind(text,now,owner,old.revision).run();
   if(cas.meta.changes===1)return {...resultState({revision:old.revision+1},s,now),result,returned:rec.result};
@@ -39,7 +39,7 @@ async function update(db,owner,fn,now=Date.now()){
  throw Error('Save changed on another device. Please retry.');
 }
 function applyAction(s,act,now){
- if(!keys(act,['kind','id','item','action','name','skill','passenger','setting','value','tab','collection','journal','event_id'])||!ID.test(act.id||''))throw Error('Invalid action.');
+ if(!keys(act,['kind','id','item','action','name','skill','passenger','setting','value','tab','collection','journal','event_id','route','perk'])||!ID.test(act.id||''))throw Error('Invalid action.');
  const receipt=s.actionReceipts.find(x=>x.id===act.id);if(receipt){if(receipt.kind!==act.kind)throw Error('Action ID is already used.');return receipt.result;}
  let r;
  switch(act.kind){
@@ -47,7 +47,8 @@ function applyAction(s,act,now){
  case 'poke':r=Sim.poke(s,now);break;
  case 'use':if(typeof act.item!=='string'||!['feed','wear','give','shelf','bed','play'].includes(act.action))throw Error('Invalid item action.');r=Sim.useItem(s,act.item,act.action,now);break;
  case 'rename':if(typeof act.item!=='string'||typeof act.name!=='string'||act.name.length>36)throw Error('Invalid nickname.');Sim.rename(s,act.item,act.name);r=true;break;
- case 'depart':if(!Sim.SKILLS.includes(act.skill)||(act.passenger!==null&&typeof act.passenger!=='string'))throw Error('Invalid trip.');r=Sim.startTrip(s,now,act.skill,act.passenger);break;
+ case 'depart':if(!Sim.SKILLS.includes(act.skill)||(act.passenger!==null&&typeof act.passenger!=='string')||(act.route!==undefined&&!Sim.routeInfo(act.route)))throw Error('Invalid trip.');r=Sim.startTrip(s,now,act.skill,act.passenger,Math.random,act.route||'garden-gate');break;
+ case 'learn_perk':if(typeof act.perk!=='string'||!Sim.PERKS.some(p=>p.id===act.perk))throw Error('Invalid perk.');r=Sim.learnPerk(s,act.perk,now);break;
  case 'recall':r=Sim.settleTrip(s,now);break;
  case 'setting':if(!['motion','haptics'].includes(act.setting)||typeof act.value!=='boolean')throw Error('Invalid setting.');s.settings[act.setting]=act.value;r=true;break;
  case 'tab':if(!['Hoot','Adventures','Collection','Journal'].includes(act.tab))throw Error('Invalid tab.');s.lastTab=act.tab;r=true;break;

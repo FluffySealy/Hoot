@@ -37,7 +37,7 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
  execFileSync(process.execPath,['scripts/build-pages.mjs'],{cwd:ROOT,env:{...process.env,HOOT_API_ORIGIN:BACKEND,HOOT_PAGES_RELEASE_APPROVED:'yes'}});
  const now=Date.now(),d=new DatabaseSync(':memory:');d.exec(readFileSync(new URL('../worker/schema.sql',import.meta.url),'utf8'));
  const DB={prepare(sql){return {bind(...args){args=args.map(x=>x instanceof ArrayBuffer?new Uint8Array(x):x);return {async first(){return d.prepare(sql).get(...args)||null},async all(){return {results:d.prepare(sql).all(...args)}},async run(){return {meta:{changes:Number(d.prepare(sql).run(...args).changes)}}}}}}}};
- const s=initial(now);s.chatEnabled=true;s.chatEvents=[];s.actionReceipts=[];s.totalXP=343;s.earnedLevelFloor=3;s.unlockedAreas=['attic','garden'];s.awakeUntil=now+5_000_000;
+ const s=initial(now);s.chatEnabled=true;s.chatEvents=[];s.actionReceipts=[];s.totalXP=343;s.skills.Run=2;s.earnedLevelFloor=3;s.unlockedAreas=['attic','garden'];s.awakeUntil=now+5_000_000;
  d.prepare('INSERT INTO home_saves VALUES(?,?,?,?)').run('hoot-owner',7,JSON.stringify(s),now);d.exec('UPDATE bridge_control SET active=1 WHERE id=1');
  for(const name of FILES){const bytes=Uint8Array.of(1,2,3);d.prepare('INSERT INTO private_assets VALUES(?,?,?,?)').run(name,'image/png',bytes,await hash(bytes))}
  const env={DB,PAGES_ORIGIN:ORIGIN,HOOT_ADAPTER_SECRET:adapter,HOOT_MIGRATION_SECRET:migration},mockWeather=async()=>new Response(JSON.stringify({current:{temperature_2m:8,is_day:1,weather_code:3,time:'2027-01-01T12:00'}}));
@@ -67,6 +67,19 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   dom.el('menu-btn').onclick();assert.match(dom.el('panel').innerHTML,/Level 3/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'pet'}})}});
   assert.equal(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json).totalXP,345);
+  // M4: learnt perk purchase and specific non-Garden route from the actual controller.
+  await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'learn-perk',perk:'quick-feet'}})}});
+  let state=JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
+  assert.ok(state.perks.includes('quick-feet'));assert.equal(state.totalXP,345);
+  await dom.el('tabs').dispatch('click',{target:{closest:()=>({dataset:{tab:'Adventures'}})}});
+  assert.match(dom.el('panel').innerHTML,/Cloud Observatory/);assert.match(dom.el('panel').innerHTML,/Level 22/);
+  await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{route:'orchard-lane'}})}});
+  assert.match(dom.el('panel').innerHTML,/15 min/);assert.match(dom.el('panel').innerHTML,/25 XP/);
+  await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'depart'}})}});
+  state=JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
+  assert.equal(state.trip.route,'Orchard Lane');assert.equal(state.trip.end-state.trip.start,900000);
+  assert.equal(dom.el('postcard-route').textContent,'Orchard Lane');
+
   const paired=paths.filter(x=>x.path==='/api/pages/exchange').length;
   dom=harnessDOM();globals(dom,'');await import('../dist/app.mjs?reload');await eventual(()=>!dom.el('home').hidden);
   assert.equal(paths.filter(x=>x.path==='/api/pages/exchange').length,paired);assert.ok(paths.some(x=>x.path==='/api/pages/refresh'));
