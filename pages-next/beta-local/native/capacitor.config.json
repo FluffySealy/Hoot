@@ -1,0 +1,12 @@
+{
+  "appId": "com.hoot.localbeta.fixture",
+  "appName": "Hoot CI Fixture",
+  "webDir": "www",
+  "server": {
+    "hostname": "localhost",
+    "androidScheme": "https",
+    "iosScheme": "capacitor",
+    "cleartext": false
+  },
+  "loggingBehavior": "debug"
+}

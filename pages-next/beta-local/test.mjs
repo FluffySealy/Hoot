@@ -15,3 +15,16 @@ test('backup/restore round-trips local save and refuses cloud or damaged backups
  let restored=await json(g,'/api/local-restore',{method:'POST',body:backup});assert.equal(restored.status,200);assert.equal(restored.data.state.totalXP,2);assert.equal(restored.data.state.inventory.length,3);
  assert.throws(()=>validateBackup(s,t));assert.throws(()=>validateBackup({...backup,state:{...s,chatEnabled:true}},t));assert.throws(()=>validateBackup({...backup,state:{...s,totalXP:-500}},t));assert.equal((await json(g,'/api/local-restore',{method:'POST',body:{format:'hoot-local-beta/v1',state:{...s,chatEvents:[{xp:999}]}}})).status,400);assert.equal((await json(g,'/api/save')).data.state.totalXP,2)
 });
+test('upgrade retains active trip, possessions and journal; imported old-format backup restores on a fresh install',async()=>{
+ const store=memory();let now=t,g=makeLocalGame({store,clock:()=>now});
+ await action(g,act('pet'));
+ await action(g,act('depart',{route:'garden-gate',skill:'Run',passenger:null}));
+ const old=(await json(g,'/api/save')).data.state,backup=makeBackup(old);assert.ok(old.trip);
+ now+=300000;
+ const upgraded=makeLocalGame({store,clock:()=>now}),state=(await json(upgraded,'/api/save')).data.state;
+ assert.equal(state.totalXP,12);assert.equal(state.trip,null);assert.equal(state.completedTrips.length,1);assert.ok(state.inventory.length>=3);
+ const newInstall=makeLocalGame({store:memory(),clock:()=>now}),restored=await json(newInstall,'/api/local-restore',{method:'POST',body:backup});
+ assert.equal(restored.status,200);assert.equal(restored.data.state.totalXP,12);assert.equal(restored.data.state.trip,null);
+ assert.deepEqual(restored.data.state.inventory,state.inventory);
+ assert.equal(restored.data.state.completedTrips.length,1);
+});

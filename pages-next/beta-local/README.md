@@ -22,3 +22,7 @@ Build the native Capacitor wrapper with the same generated output as `webDir` on
 ### Validation
 
 The local game tests cover isolated fresh installs, local pet XP, action replay, restart during a real-time adventure, concurrent settlement, backup/restore and rejecting damaged/cloud saves. The browser preview was opened at a separate /beta/ scope, launched at Level 1 with zero XP, petted once, started a Garden Gate trip, reloaded and kept the trip. After stopping the preview server, the cached app restarted and retained the running adventure; a scrapbook note was saved offline and survived another reload. The app did not use the live owner's save. Real Android/iOS install and native shell testing remain open.
+
+## Shared release pipeline
+
+See [release policy](release/README.md). The Pages artifact, standalone PWA and native projects use the same common game source. Every built shell gets a versioned checksum manifest. The CI workflow generates a fixture-only PWA and Android debug proof, with a distinct package identity (no owner artwork or save, no signing secrets). The full private owner package uses private input assets and a separately maintained signing key. Normal updates must keep the same installation identity and WebView storage origin. Explicit export/restore is the escape hatch for reinstall or device change.
