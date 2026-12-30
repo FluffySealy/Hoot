@@ -110,3 +110,32 @@ jobs:
           path: pages-next/beta-local/native/android/app/build/outputs/apk/release/app-release-unsigned.apk
           retention-days: 7
           if-no-files-found: error
+  ios:
+    needs: web
+    runs-on: xcode-27
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: pages-next
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Prepare unsigned simulator fixture
+        run: |
+          node beta-local/release/fixture-art.mjs "$RUNNER_TEMP/hoot-ci-fixture-art"
+          HOOT_VERSION=0.4.5-beta.2 HOOT_SOURCE_COMMIT="$GITHUB_SHA" node beta-local/build.mjs --asset-dir "$RUNNER_TEMP/hoot-ci-fixture-art" --out "$RUNNER_TEMP/hoot-local-beta-dist" --ci-fixture
+          cd beta-local/native
+          npm ci --ignore-scripts --no-audit --no-fund
+          node prepare.mjs "$RUNNER_TEMP/hoot-local-beta-dist" ci-fixture
+          npx --no-install cap add ios
+          npx --no-install cap sync ios
+          node seal-native.mjs ios/App/App/public
+      - name: Compile iOS simulator (no signing, no Apple account, no upload)
+        run: |
+          xcodebuild -version
+          cd beta-local/native
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/hoot-ios-build" CODE_SIGNING_ALLOWED=NO build
