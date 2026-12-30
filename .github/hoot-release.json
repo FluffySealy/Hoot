@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": "0.5.0-beta.14",
-  "reviewedTree": "0c2748eb6074ac4717bee65253ac8db7e9947763",
+  "version": "0.5.0-beta.15",
+  "reviewedTree": "025cdc9d8657ea3c5934885ec81148cf13bd1030",
   "worker": "DEPLOY-HOOT",
   "pages": "PUBLISH-HOOT"
 }
