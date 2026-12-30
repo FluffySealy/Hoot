@@ -122,9 +122,10 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   d.prepare('UPDATE home_saves SET revision=revision+1,state_json=? WHERE owner_id=?').run(JSON.stringify(state),'hoot-owner');
   await dom.document.dispatchEvent({type:'visibilitychange'});
   if(dom.el('area-name').textContent!=='The Garden')await dom.el('room-next').onclick();
-  await eventual(()=>!dom.el('wildlife-visitor').hidden&&String(dom.el('wear-body').style['--worn-image']).includes('m5-rich-worn-fern-cardigan.webp'));
-  assert.equal(dom.el('wear-face-base').hidden,false);assert.equal(dom.el('wear-strap').hidden,false);assert.match(dom.el('wear-head').innerHTML,/m5-polish-wear-and-ui.webp/);assert.match(dom.el('wear-feet').style['--worn-image'],/m5-rich-worn-fern-wellies.webp/);assert.equal(dom.el('wear-body').innerHTML,'');
-  assert.match(dom.el('wear-face-base').style['--fit-face-patch'],/m5-fitted-spectacle-base.webp/);
+  await eventual(()=>!dom.el('wildlife-visitor').hidden&&dom.el('wear-body').hidden);
+  assert.match(dom.el('owl-img').attributes['aria-label'],/original sprite/);
+  for(const slot of ['head','body','feet','face','back','neck','pin'])assert.equal(dom.el('wear-'+slot).hidden,true);
+  assert.equal(dom.el('wear-face-base').hidden,true);assert.equal(dom.el('wear-strap').hidden,true);
   const beforePreview=JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
   dom.el('bag-btn').onclick();assert.match(dom.el('panel').innerHTML,/Preview the Fern outfit/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'preview-fern'}})}});
@@ -133,8 +134,22 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   assert.equal(dom.el('owl-img').style.clipPath,'');
   assert.equal(dom.el('wear-face-base').hidden,true);
   assert.deepEqual(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json),beforePreview);
-  dom.el('bag-btn').onclick();assert.match(dom.el('owl-img').attributes['aria-label'],/original sprite/);assert.match(dom.el('wear-head').innerHTML,/m5-polish-wear-and-ui.webp/);dom.el('close-sheet').onclick();
+  dom.el('bag-btn').onclick();assert.match(dom.el('owl-img').attributes['aria-label'],/original sprite/);assert.equal(dom.el('wear-head').hidden,true);dom.el('close-sheet').onclick();
 
+  // Give the synthetic account the final Fern piece, then choose real versions.
+  state.inventory.push({itemId:'fern-beanie',instanceId:'item-'+state.nextId++,receivedAt:new Date(now).toISOString(),nickname:'',days:{play:[],bed:[],trip:[]}});
+  d.prepare('UPDATE home_saves SET revision=revision+1,state_json=? WHERE owner_id=?').run(JSON.stringify(state),'hoot-owner');
+  await dom.document.dispatchEvent({type:'visibilitychange'});
+  dom.el('bag-btn').onclick();await eventual(()=>dom.el('panel').innerHTML.includes('Wear Fern outfit'));
+  await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'wear-fern'}})}});
+  assert.match(dom.el('owl-img').attributes['aria-label'],/knitted Fern outfit/);
+  state=JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
+  assert.equal(state.inventory.find(i=>i.instanceId===state.equipped).itemId,'fern-beanie');
+  assert.equal(state.worn.face,null);
+  dom.el('bag-btn').onclick();await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'wear-classic'}})}});
+  assert.match(dom.el('owl-img').attributes['aria-label'],/original sprite/);
+  state=JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
+  assert.equal(state.equipped,null);assert.ok(Object.values(state.worn).every(v=>v===null));
   const f=wildlifeVisitor(state,'garden',now);assert.equal(dom.el('wildlife-visitor').dataset.visitor,f.id);
   assert.match(dom.el('wildlife-visitor').innerHTML,/m5-wildlife-friends.webp/);
   await dom.el('wildlife-visitor').onclick();
@@ -144,7 +159,7 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   if(dom.el('reward-dialog').open)await dom.el('reward-dismiss').onclick();
   dom.el('menu-btn').onclick();await dom.el('tabs').dispatch('click',{target:{closest:()=>({dataset:{tab:'Journal'}})}});
   assert.match(dom.el('panel').innerHTML,/Hoot’s Scrapbook · 2027/);assert.match(dom.el('panel').innerHTML,/New friends/);assert.match(dom.el('panel').innerHTML,/A new little friend/);assert.match(dom.el('panel').innerHTML,/Private conversation rewards/);
-  dom.el('close-sheet').onclick();dom.el('bag-btn').onclick();await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{item:fitIds.face}})}});await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'wear'}})}});assert.equal(dom.el('wear-face-base').hidden,true);assert.equal(dom.el('wear-face').hidden,true);assert.equal(dom.el('wear-strap').hidden,false);
+  dom.el('close-sheet').onclick();dom.el('bag-btn').onclick();await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{item:fitIds.face}})}});await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'wear'}})}});assert.equal(dom.el('wear-face-base').hidden,true);assert.equal(dom.el('wear-face').hidden,true);assert.equal(dom.el('wear-strap').hidden,true);
   await svc('revoke',{});await dom.document.dispatchEvent({type:'visibilitychange'});await eventual(()=>dom.el('home').hidden);
   assert.equal(dom.el('scene-art').getAttribute('src'),null);assert.equal(dom.el('panel').textContent,'');
  }finally{for(const [key,desc] of restore){if(desc)Object.defineProperty(globalThis,key,desc);else delete globalThis[key]}}

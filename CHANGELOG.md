@@ -157,3 +157,8 @@ M5 daily quests/login reward rituals, reward receipt popup, feather particles, h
 ## 2026-12-30 — M5 beta.15 complete Fern character pilot
 - Replaced the exact Fern beanie/cardigan/wellies combination and temporary fitting-room preview with complete character cels. Neutral cel uses the approved full outfit, with authored action poses and a fixed-frame blink. The original bare character, catalogue art and save format remain unchanged.
 - Synthetic paired-account tests cover entering and exiting the fitting room, unchanged preview save, and hiding garment layers. Tested actual local home preview and stroke reaction; broader combination redesign and native package are held pending owner feedback.
+
+## 2026-12-30 — M5 beta.16 · Complete character outfits
+- Replaced the held-pose Fern atlas with 57 distinct full-character cels, registered to exact original face/ground landmarks at every frame. All 57 occupied cells have the same original sole contact; no neighbouring-cell fragments or sprite edge clipping. Original bare owl and existing animation clock remain unchanged.
+- Classic and Fern now have their own animated character versions in Bag/wardrobe, with a two-minute preview and complete-set equip when all three Fern pieces are owned. Unsupported garment combinations remain collectible but are shown as the Classic sprite until their version is authored. No save-schema, progression, inventory or backend changes.
+- Automated checks confirmed preview is read-only, full-set equip and Classic selection preserve possessions, cloud action parity and offline save behavior. Tested actual standalone cottage Bag → Preview → stroke at runtime: complete sprite uses the new atlas and all old garment nodes are hidden.
