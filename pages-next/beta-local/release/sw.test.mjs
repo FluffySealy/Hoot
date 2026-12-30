@@ -27,3 +27,5 @@ test('changed offline-shell payload fails closed; prior active release remains',
 });
 
 test('offline soundtrack is served from the verified cache',async()=>{const x=await sandbox();await x.event('install');await x.event('activate');const r=await x.event('fetch',{request:{method:'GET',url:x.scope+'cottage-piano.mp3'}});assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),await readFile(resolve(dir,'cottage-piano.mp3')))});
+
+test('integrated sound-effect bank is offline-cached and checksum verified',async()=>{const x=await sandbox();await x.event('install');await x.event('activate');const r=await x.event('fetch',{request:{method:'GET',url:x.scope+'assets/sfx-bank.mp3'}});assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),await readFile(resolve(dir,'assets/sfx-bank.mp3')))});

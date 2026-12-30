@@ -31,11 +31,15 @@ jobs:
           node-version: '24'
       - name: Synthetic tests
         run: node --test --test-concurrency=1 test/*.test.mjs
+      - name: Fetch the verified integrated game sound bank
+        run: node scripts/fetch-reviewed-sfx.mjs "$RUNNER_TEMP/hoot-game-sfx.mp3"
       - name: Build only allowlisted frontend files
         env:
           # This is the PUBLIC API hostname, not a private Site address/secret.
           HOOT_API_ORIGIN: https://hoot-home-api.developmentconnor.workers.dev
           HOOT_PAGES_RELEASE_APPROVED: 'yes'
+          HOOT_REQUIRE_SFX_BANK: 'yes'
+          HOOT_SFX_BANK: ${{ runner.temp }}/hoot-game-sfx.mp3
         run: node scripts/build-pages.mjs
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4

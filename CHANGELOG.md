@@ -79,3 +79,11 @@ M5 daily quests/login reward rituals, reward receipt popup, feather particles, h
 
 ### Android developer beta 0.5.0-beta.5 — 30 December 2026
 - Delivered verified signed developer APK with music, rotating quests, automatic gifts, celebration, feathers, native haptics and intentional plushie rule. Package `com.hoot.developerbeta`, versionCode 50005, exact source 4e7244d7801afba70f58d26e7612c8ac6bfd97fb. GitHub web and Android CI passed; compiled unsigned same-commit shell was checked against the CI artifact digest, sealed with verified game assets, zipaligned, signed and verified v2/v3. All 32 native manifest files validated; no release credential or personal save included. APK SHA256 805812a354b90e46ea67af844e45d55a8e8af2d8d5c445a22b9dece1c2455b66. Owner-private delivery and separate developer update notice; legacy test package unchanged. Physical test of new package still pending.
+
+### M5.4 authenticated GitHub Pages — 30 December 2026
+- Paired reviewed cloud Worker and Pages workflow run 52737650758 succeeded from main 674cc64a9f41c9f57362eead078d87933d788b46. Live Pages version 0.5.0-beta.4 (release manifest and reviewed frontend/music file hashes verified), existing D1 binding preserved and owner save status unchanged. Marker-based release gate is documented in ADR-017.
+
+## 2026-12-30 — M5.5 user-selected soundscape (beta source)
+- Integrated eleven provided cues: eating, normal/milestone level-up, adventure complete, reward, achievement, location unlock, item pickup, UI save, request strokes and happy hoot. Distinct named cues, normalized levels, gentle music ducking, independent SFX toggle/volume, no simultaneous fanfare cacophony.
+- Royalty-free source listing credits and Pixabay terms retained. Actual game audio sprite only in game asset bundle; raw supplied files remain private and public repo CI uses silence. PWA verifies/caches the entire bank; Pages fetches only its exact reviewed digest from the existing game asset host; no streaming needed for native/PWA.
+- Actual successful actions trigger cues, receipts dedupe sound presentation, idle request hoot is foreground-only and nonpunitive. 70 core/DOM/release and 16 local/cache tests passed; one optional browser test skipped. Source MP3 decoded to verify every cue and no clipping. Real handset playback remains a test.

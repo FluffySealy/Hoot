@@ -65,7 +65,7 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   assert.ok(persistentDevice.key);assert.equal(persistentDevice.key.extractable,false);assert.equal(persistentDevice.token,undefined);
   await dom.el('room-next').onclick();assert.equal(dom.el('area-name').textContent,'The Garden');
   dom.el('bag-btn').onclick();assert.match(dom.el('panel').innerHTML,/blob:/);dom.el('close-sheet').onclick();
-  dom.el('menu-btn').onclick();assert.match(dom.el('panel').innerHTML,/Level 3/);assert.match(dom.el('panel').innerHTML,/Daily quests/);
+  dom.el('menu-btn').onclick();assert.match(dom.el('panel').innerHTML,/Level 3/);assert.match(dom.el('panel').innerHTML,/Daily quests/);assert.match(dom.el('panel').innerHTML,/Game sound effects/);assert.match(dom.el('panel').innerHTML,/Sound effects volume/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'pet'}})}});
   assert.equal(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json).totalXP,349);
   // M4: learnt perk purchase and specific non-Garden route from the actual controller.
