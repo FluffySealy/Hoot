@@ -1,0 +1,25 @@
+# Hoot changelog
+Human-readable product changes, decisions and verification. Code commits are the exact implementation history. Date and version refer to the applicable release; a planned item is not shipped. Keep private saves, API keys, signing credentials and conversations out of this file.
+
+## 2026-12-30 — M4.5 beta and delivery architecture
+- Local-first standalone PWA and Capacitor Android/iOS project: same renderer, simulation, and action reducer, independent IndexedDB save, no account or ChatGPT needed for core gameplay. Versioned backup export/restore; a fresh local game does not replace the cloud home.
+- Signed Android owner beta 0.4.5-beta.2, package com.hoot.localbeta and versionCode 40502; built from 8f389e81bdda6d7cd9de1f8e6cf7b4ed6dfeded7, verified v2/v3 Android signature and bundle checksums. Private APK delivered; physical handset upgrade/backup test remains pending. GitHub version notice is available in the beta branch.
+- Standard public GitHub Actions web/Android fixture build passes. GitHub Pages stable source has a versioned checksum manifest; live gameplay and existing data unchanged. CI uses placeholder-only assets and no signing secrets. Unsigned owner packaging shell is separately verified, never a distributable APK.
+- iOS project generation works; unsigned simulator CI added. Native signed iOS device distribution deferred: Safari installable PWA preferred for now.
+- PWA beta.3: exact offline HTML supplied as verified JSON payload (static hosts can legitimately wrap the online HTML), scope-specific caches, validate whole candidate before activation, fail closed on modified payload. Public artwork/game approved for account-free PWA, no personal state or credentials included; local save is kept on each device. Physical Safari offline test remains pending.
+- Backup and restore tested with prior-save fixture and an adventure settling once after restart, journal/inventory/XP preserved. Corrupt and cloud backups rejected. Stable app identity and increasing build numbers required; avoid uninstalling to update.
+
+## 2026-12-30 — M4 core released
+- 8 permanent adventures, real-time checkpoint rewards, practice and recall, areas unlocked by progressive XP; 2027 seasonal routes and loot.
+- 141 obtainable designs including 12 fruits, 12 toys, 7 wardrobe slots, 5 outfit presets, spare-only duplicate exchange, favourite counters, editable illustrated journal postcards.
+- Original owl atlas remains intact. Varied stroke responses, plushies hold/snuggle/toss, nighttime cuddling, synchronized sleeping plushie sprites; no fabricated preference or reward events.
+- Deterministic year-long balance simulations verified; collectible art catalogue continues phased drops, individual art/animation and human device playtests not all complete.
+
+## 2026-12-29/30 — M0–M3 foundations
+- Private integration lab isolated from real owner save; opt-in, idempotent conversation milestone receipts, undo and clear reward history. No transcript storage or automatic fake XP.
+- First playable cottage, original sprite and weather scene, bag/collection/journal, starter possessions and 5-minute Garden Gate. Protected cloud data, one authoritative backend, authenticated paired Pages devices.
+- Cloudflare-backed owner cloud save, code-only GitHub Pages frontend, production release gate and independent private owner Site. Weather key confined to backend.
+- Initial 2D design and pacing, later unlocks meaningful; British cottage-core with detailed pixel art and Bristol-inspired areas.
+
+## Next (not yet implemented)
+M5 daily quests/login reward rituals, reward receipt popup, feather particles, haptics, richer menu/adventure UI, garden/furniture/friends and scrapbook expansion. M6 unlocked visual weather/season settings. M7 optional Helio Strap integration, opt-in coarse-location weather, travel badges and unlocked city scene library. See DECISIONS.md.

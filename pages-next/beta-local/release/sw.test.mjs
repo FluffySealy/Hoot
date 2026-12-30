@@ -21,6 +21,7 @@ test('new exact generation installs fully, preserves previous until activation a
  await x.event('activate');assert.ok(!x.cached.has(x.old));assert.ok(x.cached.has(x.outside));assert.equal(x.cached.size,2);
  const res=await x.event('fetch',{request:{method:'GET',url:x.scope,mode:'navigate'}});assert.equal(res.status,200);assert.match(await res.text(),/Hoot/);
 });
-test('changed served HTML fails closed; prior active release remains',async()=>{
- const x=await sandbox({corrupt:'index.html'});await assert.rejects(x.event('install'),/Mixed or corrupt update/);assert.ok(x.cached.has(x.old));assert.ok(x.cached.has(x.outside));assert.equal(x.cached.size,2);
+test('host-wrapped online HTML does not change verified offline shell',async()=>{const x=await sandbox({corrupt:'index.html'});await x.event('install');await x.event('activate');const r=await x.event('fetch',{request:{method:'GET',url:x.scope,mode:'navigate'}});assert.equal(await r.text(),await readFile(resolve(dir,'index.html'),'utf8'));});
+test('changed offline-shell payload fails closed; prior active release remains',async()=>{
+ const x=await sandbox({corrupt:'offline-shell.json'});await assert.rejects(x.event('install'),/Mixed or corrupt update/);assert.ok(x.cached.has(x.old));assert.ok(x.cached.has(x.outside));assert.equal(x.cached.size,2);
 });

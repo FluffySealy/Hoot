@@ -30,7 +30,7 @@ jobs:
         run: |
           node --test --test-concurrency=1 test/*.test.mjs beta-local/release/test.mjs beta-local/native/updates.test.mjs
           node beta-local/release/fixture-art.mjs "$RUNNER_TEMP/hoot-ci-fixture-art"
-          HOOT_VERSION=0.4.5-beta.2 HOOT_SOURCE_COMMIT="$GITHUB_SHA" node beta-local/build.mjs --asset-dir "$RUNNER_TEMP/hoot-ci-fixture-art" --out "$RUNNER_TEMP/hoot-local-beta-dist" --ci-fixture
+          HOOT_VERSION=0.4.5-beta.3 HOOT_SOURCE_COMMIT="$GITHUB_SHA" node beta-local/build.mjs --asset-dir "$RUNNER_TEMP/hoot-ci-fixture-art" --out "$RUNNER_TEMP/hoot-local-beta-dist" --ci-fixture
           HOOT_BETA_TEST_DIR="$RUNNER_TEMP/hoot-local-beta-dist" node --test beta-local/test.mjs beta-local/release/sw.test.mjs
           node beta-local/release/manifest.mjs verify "$RUNNER_TEMP/hoot-local-beta-dist" ci-fixture local-pwa
           HOOT_PAGES_RELEASE_APPROVED=yes HOOT_API_ORIGIN=https://hoot-home-api.developmentconnor.workers.dev node scripts/build-pages.mjs
@@ -62,7 +62,7 @@ jobs:
       - name: Prepare fixture from same commit
         run: |
           node beta-local/release/fixture-art.mjs "$RUNNER_TEMP/hoot-ci-fixture-art"
-          HOOT_VERSION=0.4.5-beta.2 HOOT_SOURCE_COMMIT="$GITHUB_SHA" node beta-local/build.mjs --asset-dir "$RUNNER_TEMP/hoot-ci-fixture-art" --out "$RUNNER_TEMP/hoot-local-beta-dist" --ci-fixture
+          HOOT_VERSION=0.4.5-beta.3 HOOT_SOURCE_COMMIT="$GITHUB_SHA" node beta-local/build.mjs --asset-dir "$RUNNER_TEMP/hoot-ci-fixture-art" --out "$RUNNER_TEMP/hoot-local-beta-dist" --ci-fixture
           cd beta-local/native
           npm ci --ignore-scripts --no-audit --no-fund
           node prepare.mjs "$RUNNER_TEMP/hoot-local-beta-dist" ci-fixture
@@ -127,7 +127,7 @@ jobs:
       - name: Prepare unsigned simulator fixture
         run: |
           node beta-local/release/fixture-art.mjs "$RUNNER_TEMP/hoot-ci-fixture-art"
-          HOOT_VERSION=0.4.5-beta.2 HOOT_SOURCE_COMMIT="$GITHUB_SHA" node beta-local/build.mjs --asset-dir "$RUNNER_TEMP/hoot-ci-fixture-art" --out "$RUNNER_TEMP/hoot-local-beta-dist" --ci-fixture
+          HOOT_VERSION=0.4.5-beta.3 HOOT_SOURCE_COMMIT="$GITHUB_SHA" node beta-local/build.mjs --asset-dir "$RUNNER_TEMP/hoot-ci-fixture-art" --out "$RUNNER_TEMP/hoot-local-beta-dist" --ci-fixture
           cd beta-local/native
           npm ci --ignore-scripts --no-audit --no-fund
           node prepare.mjs "$RUNNER_TEMP/hoot-local-beta-dist" ci-fixture
