@@ -2,7 +2,7 @@ import {OUTFIT_SLOTS,currentOutfit,saveOutfit,applyOutfit,deleteOutfit,exchangeQ
 import {createPlatform} from './platform.mjs';
 import {createCottageMusic} from './music.mjs';
 import {createSfxController} from './sfx.mjs';
-import {detailedArt,homeArt,friendArt,postcardImage,polishIcon} from './item-art.mjs';
+import {detailedArt,homeArt,friendArt,postcardImage,polishIcon,fittedCardiganArt,SPECTACLE_PATCH_IMAGE} from './item-art.mjs';
 import {ROOMS,availableRooms,safeRoom,nextRoom,drawWorld} from './world.mjs';
 import {createAnimation,duration,addStrokePoint,classifyStroke,chooseReaction,strokeEffectPulse,dressWardrobeFrame} from './hoot-motion.mjs';
 const $=id=>document.getElementById(id);
@@ -11,9 +11,10 @@ function routeIcon(r){return uiIcon(r?.season||r?.id||'adventure')}
 $('bag-btn').innerHTML=uiIcon('bag')+'<span>Bag</span>';
 $('reward-dismiss').innerHTML='<span>Lovely!</span>'+uiIcon('heart');
 const el={decor:$('home-decor'),visitor:$('wildlife-visitor'),home:$('home'),scene:$('scene'),owl:$('owl'),img:$('owl-img'),hat:$('hat'),companion:$('companion'),postcard:$('postcard'),time:$('postcard-time'),speech:$('speech'),effects:$('effects'),sheet:$('sheet'),scrim:$('scrim'),title:$('sheet-title'),kicker:$('sheet-kicker'),tabs:$('tabs'),panel:$('panel'),controls:$('controls'),toast:$('toast'),ghost:$('drag-ghost')};
-const wardrobeNodes={head:$('wear-head'),body:$('wear-body'),neck:$('wear-neck'),face:$('wear-face'),back:$('wear-back'),pin:$('wear-pin'),feet:$('wear-feet'),hat:el.hat,foreground:[$('wear-foreground-a'),$('wear-foreground-b')]};
+const wardrobeNodes={sprite:el.img,head:$('wear-head'),body:$('wear-body'),neck:$('wear-neck'),face:$('wear-face'),back:$('wear-back'),pin:$('wear-pin'),feet:$('wear-feet'),hat:el.hat,strap:$('wear-strap'),faceBase:$('wear-face-base'),foreground:[$('wear-foreground-a'),$('wear-foreground-b')]};
 const dressFrame=(row,col)=>dressWardrobeFrame(wardrobeNodes,row,col);
 const animation=createAnimation(el.img,()=>performance.now(),dressFrame);
+wardrobeNodes.faceBase.style.setProperty('--fit-face-patch',SPECTACLE_PATCH_IMAGE);
 const platform=createPlatform(),transport=platform.transport;
 // A view preference only: no save, credentials or URL fragment ever travels with it.
 let compact=platform.capabilities.desktopCompanion&&new URLSearchParams(globalThis.location?.search||'').get('view')==='mini';
@@ -82,7 +83,7 @@ function gearNode(id,i){const node=$(id),a=i&&atlasCell(i.itemId),pix=i&&detaile
  node.classList.toggle('atlas-wear',!!a&&a.sheet==='wear');node.classList.toggle('detailed-wear',!!pix);
  if(pix){
   node.hidden=false;node.dataset.shape=info(i).shape||(i.itemId.endsWith('-wizard-hat')?'wizard-hat':'');
-  node.innerHTML=id==='wear-feet'?'<span class="rig-boot rig-boot-left">'+pix+'</span><span class="rig-boot rig-boot-right">'+pix+'</span>':pix;return
+  const fitted=node.dataset.shape==='cardigan'?fittedCardiganArt(i.itemId):'';node.innerHTML=id==='wear-feet'?'<span class="rig-boot rig-boot-left">'+pix+'</span><span class="rig-boot rig-boot-right">'+pix+'</span>':fitted||pix;return
  }
  if(!a||a.sheet!=='wear'){node.hidden=true;return}
  node.hidden=false;
@@ -184,7 +185,7 @@ $('reward-dismiss').onclick=dismissRewards;
 $('reward-dialog').addEventListener('cancel',e=>{e.preventDefault();dismissRewards()});
 function suspend(title='Connection interrupted',text=platform.text.safe){
  music.setActive(false);sfx.setActive(false);if($('reward-dialog').open)$('reward-dialog').close();rewardIds=[];clearPlush();clearReaction();appEpoch++;ready=false;hasSave=false;s=null;revision=0;serverOffset=0;mode=null;selected=null;selectedBadge=null;gesture=null;drag=null;lastSceneRoom=null;
- el.panel.replaceChildren();el.decor.replaceChildren();decorSceneKey='';el.visitor.replaceChildren();el.visitor.hidden=true;visitorSceneKey='';visitorReaction=null;scrapbookYear=null;el.effects.replaceChildren();el.speech.textContent='';el.speech.hidden=true;el.toast.hidden=true;weather=null;el.companion.replaceChildren();$('shelf-plushie').replaceChildren();el.ghost.replaceChildren();el.ghost.hidden=true;el.sheet.hidden=true;el.scrim.hidden=true;el.img.style.removeProperty('--hoot-atlas');for(const node of wardrobeNodes.foreground)node?.style.removeProperty('--hoot-atlas');$('scene-art').removeAttribute('src');$('play-toy').replaceChildren();$('play-toy').hidden=true;
+ el.panel.replaceChildren();el.decor.replaceChildren();decorSceneKey='';el.visitor.replaceChildren();el.visitor.hidden=true;visitorSceneKey='';visitorReaction=null;scrapbookYear=null;el.effects.replaceChildren();el.speech.textContent='';el.speech.hidden=true;el.toast.hidden=true;weather=null;el.companion.replaceChildren();$('shelf-plushie').replaceChildren();el.ghost.replaceChildren();el.ghost.hidden=true;el.sheet.hidden=true;el.scrim.hidden=true;el.img.style.removeProperty('--hoot-atlas');for(const node of wardrobeNodes.foreground)node?.style.removeProperty('--hoot-atlas');wardrobeNodes.faceBase.hidden=true;wardrobeNodes.strap.hidden=true;$('scene-art').removeAttribute('src');$('play-toy').replaceChildren();$('play-toy').hidden=true;
  delete el.companion.dataset.instance;delete $('shelf-plushie').dataset.instance;delete el.ghost.dataset.instance;
  assets.clear();el.home.style.removeProperty('--plush-atlas');el.home.style.removeProperty('--wear-atlas');el.home.style.removeProperty('--sleep-atlas');roomArtCache.clear();transport.disconnect();gate(title,text);
 }

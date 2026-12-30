@@ -332,3 +332,16 @@
 .owl-body .rig-boot .detail-sprite{position:absolute;width:200%;height:100%}
 .rig-boot-left .detail-sprite{left:0}
 .rig-boot-right .detail-sprite{right:0}
+
+/* M5 fitting pass: separate tailored fabric and anatomical contact points. */
+.owl-body #wear-body .fit-cardigan-0,.owl-body #wear-body .fit-cardigan-1{position:absolute;inset:0;width:100%;height:100%;display:none}
+.owl-body #wear-body[data-side="0"] .fit-cardigan-0,.owl-body #wear-body[data-side="1"] .fit-cardigan-1,.owl-body #wear-body[data-side="-1"] .fit-cardigan-1{display:block}
+.owl-body #wear-body[data-side="-1"] .fit-cardigan-1{transform:scaleX(-1)}
+.owl-body #wear-back{z-index:5}
+.owl-body .wear-strap{position:absolute;z-index:4;pointer-events:none;min-height:1px;background:linear-gradient(#a37442 0 22%,#6e482e 22% 73%,#b58b57 73%);border:1px solid #51341f;border-radius:1px;box-shadow:0 1px 0 #31241c50}
+.owl-body .wear-face-base{position:absolute;inset:0;z-index:7;pointer-events:none;background-image:var(--fit-face-patch);background-size:800% 900%;background-repeat:no-repeat;image-rendering:pixelated}
+
+/* Both boots face the direction of a flying owl; their separate toe anchors
+   remain fixed at the measured soles rather than following a rectangular pair. */
+.owl-body #wear-feet[data-side="1"] .rig-boot-left{transform:rotate(var(--boot-l-angle)) scaleX(-1)}
+.owl-body #wear-feet[data-side="-1"] .rig-boot-right{transform:rotate(var(--boot-r-angle)) scaleX(-1)}

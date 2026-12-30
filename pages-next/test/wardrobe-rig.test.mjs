@@ -8,18 +8,18 @@ const rects=r=>[...Object.values(r.head),...Object.values(r.neck),...Object.valu
 function node(shape=''){
  return {dataset:{shape},hidden:false,style:{setProperty(k,v){this[k]=v}}};
 }
-function outfit(){return {head:node('wizard-hat'),neck:node('shawl'),body:node('cloak'),face:node('specs'),back:node(),pin:node(),feet:node(),hat:node(),foreground:[node(),node()]}}
+function outfit(){return {sprite:node(),head:node('wizard-hat'),neck:node('shawl'),body:node('cloak'),face:node('specs'),back:node(),pin:node(),feet:node(),hat:node(),strap:node(),faceBase:node(),foreground:[node(),node()]}}
 
 test('all 57 actual original atlas cells supply finite, in-range independent wearable attachments',()=>{
  const occupied=[6,8,8,4,5,8,6,6,6];assert.equal(occupied.reduce((a,b)=>a+b,0),57);
  for(let row=0;row<occupied.length;row++)for(let col=0;col<occupied[row];col++){
   const r=wardrobeFrame(row,col);
   for(const p of rects(r)){
-   assert.ok(Object.values(p).every(Number.isFinite),row+':'+col);
+   assert.ok(['x','y','w','h','angle'].every(k=>Number.isFinite(p[k])),row+':'+col);
    assert.ok(p.w>0&&p.h>0&&p.x>-100&&p.x<192&&p.y>-160&&p.y<208);
    assert.ok(p.x+p.w<235&&p.y+p.h<216);
   }
-  assert.ok(r.bootL.x<r.bootR.x);
+  assert.ok(r.bootL.x<r.bootR.x);assert.ok(r.toeClip.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=192&&y>=0&&y<=208));assert.ok(r.head.beanie.origin?.includes('90%'));assert.ok(r.face.specs.w/r.face.specs.h<3);assert.ok(Number.isFinite(r.strap.start.x)&&Number.isFinite(r.strap.end.y));
   for(const poly of r.foreground)assert.ok(poly.length>=3&&poly.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=192&&y>=0&&y<=208));
  }
  for(const [name,pose] of Object.entries(POSES)){
@@ -39,7 +39,7 @@ test('tilted head turns the face and hat together without moving the neutral tor
  assert.ok(right.face.specs.x>left.face.specs.x);
  assert.ok(right.back.x<right.body.cardigan.x);
  assert.ok(left.back.x>left.body.cardigan.x);
- assert.notEqual(right.bootL.y,right.bootR.y);
+ assert.notEqual(wardrobeFrame(1,3).bootL.y,wardrobeFrame(1,3).bootR.y);
  assert.notEqual(left.bootL.y,left.bootR.y);
  assert.ok(right.neck.bowtie.y>right.face.specs.y+right.face.specs.h*.7);
 });
@@ -56,7 +56,7 @@ test('the actual animation clock updates wardrobe on every changed atlas frame a
  a.render();assert.equal(frames.length,2); // same atlas cell doesn't cause extra DOM writes
  a.play('right');assert.equal(sprite.dataset.frame,'1:0');
  assert.equal(n.foreground[0].hidden,false);
- assert.equal(n.foreground[0].style.backgroundPosition,spritePosition(1,0));
+ assert.equal(n.foreground[0].style.backgroundPosition,spritePosition(1,0));assert.equal(n.faceBase.style.backgroundPosition,spritePosition(1,0));assert.equal(n.faceBase.hidden,false);assert.equal(n.strap.hidden,false);assert.match(n.sprite.style.clipPath,/^polygon/);
  assert.match(n.foreground[0].style.clipPath,/^polygon\(/);
  const bootLeft=n.feet.style['--boot-l-left'];
  clock+=90;a.render();assert.equal(sprite.dataset.frame,'1:1');assert.notEqual(n.feet.style['--boot-l-left'],bootLeft);
@@ -80,7 +80,7 @@ test('mixed outfit slot geometry is independent, and animation never changes the
  assert.notEqual(n.neck.style.width,n.body.style.width);
  assert.notEqual(n.feet.style['--boot-r-left'],n.feet.style['--boot-l-left']);
  for(const k of slots.filter(k=>!['hat','head','face'].includes(k)))n[k].hidden=true;
- dressWardrobeFrame(n,7,1);assert.ok(n.foreground.every(n=>n.hidden));
+ dressWardrobeFrame(n,7,1);assert.ok(n.foreground.every(n=>n.hidden));assert.equal(n.strap.hidden,true);assert.equal(n.sprite.style.clipPath,'');n.face.hidden=true;dressWardrobeFrame(n,7,1);assert.equal(n.faceBase.hidden,true);
 });
 
 test('reviewed renderer puts wardrobe and foreground masks in the same original sprite transform',()=>{
@@ -92,7 +92,9 @@ test('reviewed renderer puts wardrobe and foreground masks in the same original 
  assert.match(app,/atlasCell\(hat.itemId\)\?\.sheet==='wear'\|\|!!detailedArt\(hat.itemId,true\)/);
  assert.match(app,/dressFrame\(\.\.\.\(el.img.dataset.frame/);
  assert.match(app,/rig-boot-left/);
- assert.match(css,/\.owl-body #wear-back\{z-index:1\}/);
+ assert.match(css,/\.owl-body #wear-back\{z-index:5\}/);assert.match(css,/\.owl-body \.wear-face-base\{[^}]*z-index:7/);assert.match(html,/id="wear-strap"/);assert.match(html,/id="wear-face-base"/);
  assert.match(css,/\.owl-body \.hoot-wear-foreground\{[^}]*z-index:6/);
  assert.match(css,/\.owl-body #wear-head,\.owl-body #hat\{z-index:9\}/);
 });
+
+ test('the wearable-only texture follows the front/side frame while the inventory art stays unchanged',()=>{const n=outfit();n.body.dataset.shape='cardigan';dressWardrobeFrame(n,0,0);assert.equal(n.body.dataset.side,'0');dressWardrobeFrame(n,1,3);assert.equal(n.body.dataset.side,'1');dressWardrobeFrame(n,2,3);assert.equal(n.body.dataset.side,'-1');n.face.dataset.shape='monocle';dressWardrobeFrame(n,1,0);assert.match(n.face.style.transform,/scaleX\(-1\)/);dressWardrobeFrame(n,2,0);assert.doesNotMatch(n.face.style.transform,/scaleX/);});
