@@ -156,45 +156,65 @@ function rigForeground(row,col){
  default:return [];
  }
 }
+// Exact lower alpha bounds measured from the original toe silhouettes, per frame.
+// [centre X, toe sole Y, width including allowance, lower cut-out top].
+const footLandmarks=[[[[63.0,195,35,184],[121.5,195,36,184]],[[61.0,197,39,186],[121.5,196,36,185]],[[61.0,197,39,186],[121.5,197,36,186]],[[62.0,197,35,186],[120.5,197,36,186]],[[68.5,197,38,186],[126.0,197,35,186]],[[63.5,196,36,185],[123.0,196,35,185]]],[[[51.5,189,29,178],[92.0,189,31,178]],[[35.0,186,29,175],[78.0,189,33,178]],[[35.5,186,30,175],[79.5,189,32,178]],[[40.0,186,29,175],[85.0,189,33,178]],[[39.0,185,29,174],[84.5,189,32,178]],[[37.0,186,29,175],[83.0,189,33,178]],[[49.5,187,29,176],[92.0,189,31,178]],[[49.0,189,29,178],[90.0,189,31,178]]],[[[103.5,199,29,188],[139.5,195,29,184]],[[102.0,199,29,188],[138.0,195,29,184]],[[101.0,199,29,188],[137.5,195,29,184]],[[111.5,199,29,188],[139.0,195,35,184]],[[105.0,199,29,188],[141.0,195,29,184]],[[100.0,199,29,188],[136.5,195,29,184]],[[101.0,199,29,188],[138.5,195,29,184]],[[101.0,199,29,188],[138.0,195,29,184]]],[[[65.5,186,32,175],[119.0,186,33,175]],[[59.5,186,32,175],[113.0,186,33,175]],[[55.5,186,32,175],[110.0,186,33,175]],[[65.5,187,32,176],[119.5,187,34,176]]],[[[62.0,198,33,187],[126.5,198,34,187]],[[62.5,198,34,187],[126.0,198,33,187]],[[62.0,192,31,181],[128.0,191,31,180]],[[62.0,198,33,187],[126.5,198,34,187]],[[63.0,198,33,187],[126.5,198,34,187]]],[[[60.5,189,29,178],[126.5,190,38,179]],[[57.5,189,29,178],[123.0,190,37,179]],[[57.5,189,29,178],[123.5,189,38,178]],[[57.5,189,29,178],[123.5,189,38,178]],[[56.0,189,29,178],[122.0,190,37,179]],[[57.5,189,29,178],[124.0,189,37,178]],[[56.5,189,29,178],[122.5,189,38,178]],[[57.0,189,29,178],[123.0,189,37,178]]],[[[68.0,185,31,174],[117.0,185,31,174]],[[77.5,186,32,175],[126.0,186,31,175]],[[70.0,185,31,174],[119.5,185,30,174]],[[69.5,184,30,173],[120.0,184,29,173]],[[71.0,185,31,174],[120.5,185,30,174]],[[67.0,185,31,174],[118.0,185,31,174]]],[[[64.5,189,36,178],[129.0,189,35,178]],[[61.5,190,40,179],[128.5,190,38,179]],[[63.0,189,37,178],[127.5,189,36,178]],[[66.0,189,39,178],[128.5,189,36,178]],[[64.0,190,39,179],[127.5,190,36,179]],[[64.0,189,37,178],[128.5,189,36,178]]],[[[70.5,200,36,189],[125.0,200,33,189]],[[68.0,200,33,189],[123.5,200,36,189]],[[68.5,200,36,189],[125.0,200,33,189]],[[65.5,200,34,189],[121.0,200,35,189]],[[69.5,200,34,189],[125.5,199,32,188]],[[67.5,200,34,189],[124.5,200,34,189]]]];
 const rigRect=(cx,top,w,h,angle=0)=>({x:cx-w/2,y:top,w,h,angle});
 export function wardrobeFrame(row,col){
  const f=rigFrames[row]?.[col]||rigFrames[0][0];
  const [hx,hy,hw,ht,ex,ey,es,et,bx,ny,bw,by,bt,lfx,lfy,rfx,rfy]=f;
  const side=row===1?1:row===2?-1:0,depth=side ? .84 : 1;
+ // Seat brim on the forehead and rotate about the contact point rather than
+ // letting a tilted hat swing around its centre. Bonnet ties finish at the neck.
+ const hatWidth=hw*(side?.99:1.00),hatHeight=hatWidth*.92;
  const head={
-  'wizard-hat':rigRect(hx,hy+29-hw*.82,hw*1.12,hw*.82,ht),
-  beanie:rigRect(hx,hy+36-hw*.84,hw*1.04,hw*.84,ht),
-  bonnet:rigRect(hx+side*5,hy-9,hw*1.10,Math.min(145,hw*1.02),ht),
-  crown:rigRect(hx,hy-11,hw*1.08,hw*.49,ht)
+  'wizard-hat':{...rigRect(hx,hy+28-hatHeight,hatWidth,hatHeight,ht),origin:'50% 92%'},
+  beanie:{...rigRect(hx,hy+33-hatHeight*.86,hatWidth,hatHeight*.86,ht),origin:'50% 90%'},
+  bonnet:{...rigRect(hx+side*3,ny+8-hw*1.07,hw*1.17,hw*1.07,ht),origin:'50% 50%'},
+  crown:{...rigRect(hx,hy+47-hw*.44,hw*1.02,hw*.44,ht),origin:'50% 87%'}
  };
- const chestH=by-ny;
- // Side-flight torso art sits further back and below the cheek. Turning the
- // garment's seam toward the rear prevents the front-facing collar from rising
- // across the beak as the owl banks in either direction.
- const torsoTilt=side?-bt:bt,torsoX=bx-side*5;
+ const chestH=by-ny,torsoTilt=side?-bt:bt,torsoX=bx-side*4;
+ // The tailored cardigan texture is a rounded, sleeveless owl-shaped front,
+ // not the display illustration squashed onto a rectangle. The side texture
+ // puts its button seam towards the face. Original wings remain above fabric.
  const body={
-  cardigan:rigRect(torsoX,ny+(side?7:-3),bw*(side ? .93 : 1.02),chestH+(side?-5:5),torsoTilt),
-  cloak:rigRect(torsoX,ny+(side?6:-4),bw*(side ? .96 : 1.05),chestH+(side?-3:7),torsoTilt)
+  cardigan:rigRect(torsoX,ny+(side?9:3),bw*(side?.88:.89),chestH-(side?11:5),torsoTilt),
+  cloak:rigRect(torsoX,ny+(side?7:0),bw*(side?.94:.94),chestH-(side?5:0),torsoTilt)
  };
  const neck={
-  bowtie:rigRect(ex-side*8,ny+(side?12:-3),Math.min(57,bw*(side ? .30 : .39)),Math.min(26,bw*(side ? .16 : .19)),torsoTilt),
-  shawl:rigRect(torsoX,ny+(side?7:-6),bw*(side ? .82 : .92),Math.min(55,chestH*.78),torsoTilt)
+  bowtie:rigRect(ex-side*7,ny+(side?8:1),Math.min(43,bw*.30),Math.min(22,bw*.16),torsoTilt),
+  shawl:rigRect(torsoX,ny+(side?7:-3),bw*(side?.79:.87),Math.min(49,chestH*.68),torsoTilt)
  };
- const sw=es*2.03,sh=sw*.407,mw=side?43:57,mh=mw*1.12;
- const near=ex+(side===-1?es*.5:-es*.5),mx=near-mw*.35,my=ey-mh*.39;
- const face={specs:rigRect(ex,ey-sh*.49,sw,sh,et),monocle:{x:mx,y:my,w:mw,h:mh,angle:et}};
- const satchelW=side?58:58,satchelH=satchelW*.91;
- const back=rigRect(bx+(side? -side*bw*.49:bw*.49),ny+chestH*.32,satchelW,satchelH,bt+(side?-side*17:8));
- const pin=rigRect(torsoX+side*bw*.16+(side?0:bw*.20),ny+chestH*(side ? .36 : .22),20*depth,23*depth,torsoTilt);
- const bwFoot=side?31:39,bh=side?30:34;
- const bootL=rigRect(lfx,lfy-bh,bwFoot,bh,side?-side*13:bt);
- const bootR=rigRect(rfx,rfy-bh,bwFoot,bh,side?-side*9:bt);
- return {head,body,neck,face,back,pin,bootL,bootR,foreground:rigForeground(row,col),side};
+ // Ring centres, not the image border, are aligned to the two original
+ // pupils. The original dark glasses are locally replaced only when eyewear
+ // is worn; no duplicate frames and no changes to the default owl.
+ const sw=es*1.80,sh=sw*.43,mw=side?43:51,mh=mw*1.12;
+ const near=ex+(side===1?-es*.5:es*.5),mx=near-mw*(side===1?.62:.38),my=ey-mh*.41;
+ const face={specs:rigRect(ex,ey-sh*.50,sw,sh,et),monocle:{x:mx,y:my,w:mw,h:mh,angle:et,mirror:side===1}};
+ const satchelW=side?46:47,satchelH=satchelW*.89,bagSide=side?-side:1;
+ const back=rigRect(torsoX+bagSide*bw*.52,ny+chestH*.44,satchelW,satchelH,torsoTilt+bagSide*7);
+ // Physical leather sling, from opposite shoulder to the bag handle.
+ const strapStart={x:torsoX-bagSide*bw*.29,y:ny+9};
+ const strapEnd={x:back.x+back.w*.49,y:back.y+back.h*.16};
+ const strap={start:strapStart,end:strapEnd};
+ const pin=rigRect(torsoX+side*bw*.13+(side?0:bw*.22),ny+chestH*.24,15*depth,17*depth,torsoTilt);
+ const feet=footLandmarks[row]?.[col]||footLandmarks[0][0];
+ const bh=side?26:29;
+ const bootL=rigRect(feet[0][0],feet[0][1]-bh+2,feet[0][2],bh,side?-side*9:bt);
+ const bootR=rigRect(feet[1][0],feet[1][1]-bh+2,feet[1][2],bh,side?-side*7:bt);
+ // A lower-edge notch removes only the original toe area when boots are worn.
+ // The boots themselves cover the notches; bare feet are never altered.
+ const [fl,fr]=feet,cutL=[fl[0]-fl[2]/2,fl[0]+fl[2]/2,fl[3]],cutR=[fr[0]-fr[2]/2,fr[0]+fr[2]/2,fr[3]];
+ // Adjacent perspective feet must not produce intersecting notch polygons.
+ const mid=(cutL[1]+cutR[0])/2;if(cutL[1]>cutR[0]){cutL[1]=mid;cutR[0]=mid;}
+ const toeClip=[[0,0],[192,0],[192,208],[cutR[1],208],[cutR[1],cutR[2]],[cutR[0],cutR[2]],[cutR[0],208],[cutL[1],208],[cutL[1],cutL[2]],[cutL[0],cutL[2]],[cutL[0],208],[0,208]];
+
+ return {head,body,neck,face,back,pin,bootL,bootR,toeClip,strap,foreground:rigForeground(row,col),side};
 }
 const pct=(n,total)=>(Math.round(n/total*100000)/1000)+'%';
 function applyRect(node,rect){
  if(!node||!rect)return;
- Object.assign(node.style,{left:pct(rect.x,192),top:pct(rect.y,208),width:pct(rect.w,192),height:pct(rect.h,208),bottom:'auto',right:'auto',transform:`rotate(${rect.angle}deg)`,transformOrigin:'50% 50%'});
+ Object.assign(node.style,{left:pct(rect.x,192),top:pct(rect.y,208),width:pct(rect.w,192),height:pct(rect.h,208),bottom:'auto',right:'auto',transform:`rotate(${rect.angle}deg)${rect.mirror?' scaleX(-1)':''}`,transformOrigin:rect.origin||'50% 50%'});
 }
 function applyBoot(node,prefix,r){
  for(const [key,val] of Object.entries({left:pct(r.x,192),top:pct(r.y,208),width:pct(r.w,192),height:pct(r.h,208),angle:r.angle+'deg'}))node.style.setProperty('--'+prefix+'-'+key,val);
@@ -206,12 +226,18 @@ export function dressWardrobeFrame(nodes,row,col){
  const r=wardrobeFrame(row,col),pos=spritePosition(row,col);
  for(const key of ['head','body','neck','face']){
   const node=nodes[key];if(!node||node.hidden)continue;
-  applyRect(node,r[key][node.dataset.shape]);
+  node.dataset.side=String(r.side);applyRect(node,r[key][node.dataset.shape]);
  }
  if(nodes.hat)applyRect(nodes.hat,r.head['wizard-hat']);
  if(nodes.back&&!nodes.back.hidden)applyRect(nodes.back,r.back);
+ if(nodes.strap){
+  nodes.strap.hidden=!nodes.back||nodes.back.hidden;
+  if(!nodes.strap.hidden){const {start,end}=r.strap,dx=end.x-start.x,dy=end.y-start.y;Object.assign(nodes.strap.style,{left:pct(start.x,192),top:pct(start.y,208),width:pct(Math.hypot(dx,dy),192),height:pct(5,208),transform:`rotate(${Math.atan2(dy,dx)*180/Math.PI}deg)`,transformOrigin:'0% 50%'});}
+ }
+ if(nodes.faceBase){nodes.faceBase.hidden=!nodes.face||nodes.face.hidden;if(!nodes.faceBase.hidden)nodes.faceBase.style.backgroundPosition=pos;}
  if(nodes.pin&&!nodes.pin.hidden)applyRect(nodes.pin,r.pin);
- if(nodes.feet&&!nodes.feet.hidden){applyBoot(nodes.feet,'boot-l',r.bootL);applyBoot(nodes.feet,'boot-r',r.bootR)}
+ if(nodes.feet&&!nodes.feet.hidden){applyBoot(nodes.feet,'boot-l',r.bootL);applyBoot(nodes.feet,'boot-r',r.bootR);nodes.feet.dataset.side=String(r.side)}
+ if(nodes.sprite)nodes.sprite.style.clipPath=nodes.feet&&!nodes.feet.hidden?'polygon('+r.toeClip.map(([x,y])=>pct(x,192)+' '+pct(y,208)).join(',')+')':'';
  const layered=['body','neck','pin','back'].some(k=>nodes[k]&&!nodes[k].hidden);
  for(let i=0;i<(nodes.foreground||[]).length;i++){
   const node=nodes.foreground[i],poly=r.foreground[i];
