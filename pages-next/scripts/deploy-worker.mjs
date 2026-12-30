@@ -50,7 +50,7 @@ function verifyModule(v,bundle){
  else if(m.content_sha256!==hash(bundle)&&m.content_sha256!==createHash('sha256').update(bundle).digest('base64'))deny('Cloudflare did not return a verifiable module digest.');
 }
 export async function deployWorker({token,accountId,expectedD1,mode,bundle,commit,fetcher=fetch}){
- if(typeof token!=='string'||token.length<16||/\s/.test(token)||!/^([a-f0-9]{32})$/i.test(accountId||'')||!UUID.test(expectedD1||'')||!['verify','deploy'].includes(mode)||!SHA.test(commit||''))deny('Set only the scoped Worker deployment token and the expected account/database identifiers.');
+ if(typeof token!=='string'||token.length<16||/\s/.test(token)||!/^([a-f0-9]{32})$/i.test(accountId||'')||!UUID.test(expectedD1||'')||!['verify','verify-existing','deploy'].includes(mode)||!SHA.test(commit||''))deny('Set only the scoped Worker deployment token and the expected account/database identifiers.');
  if(!Buffer.isBuffer(bundle)||!bundle.length||bundle.length>1_000_000||/^\s*import\s/m.test(bundle.toString('utf8')))deny('Expected one bundled ES module with no external imports.');
  const api='https://api.cloudflare.com/client/v4/accounts/'+accountId+'/workers';
  const versions='/workers/'+WORKER+'/versions',deployments='/scripts/'+WORKER+'/deployments';
@@ -62,6 +62,15 @@ export async function deployWorker({token,accountId,expectedD1,mode,bundle,commi
  }
  const getActive=async()=>deploymentId(await request(deployments));
  const getLatest=async()=>{const list=await request(versions+'?per_page=1');if(!Array.isArray(list)||!list[0])deny('No latest Worker version found.');return safeVersionId(list[0].id)};
+ // A frontend-only release may prove the active module is already byte-for-byte
+ // the reviewed bundle. This mode cannot upload or deploy a Worker version.
+ if(mode==='verify-existing'){
+  const base=await getActive(),active=await request(versions+'/'+base.version+'?include=modules');
+  const bindings=describeBindings(active,expectedD1);versionSettings(active);verifyModule(active,bundle);
+  if(['PAGES_ORIGIN','HOOT_ADAPTER_SECRET'].some(name=>!bindings.some(b=>b.name===name)))deny('Active Worker runtime bindings are incomplete.');
+  if(!equal(await getActive(),base))deny('Active Worker changed during read-only verification.');
+  return {mode,activeVersion:base.version,deploymentId:base.deployment,bindings:bindings.map(({name,type})=>({name,type})),sha256:hash(bundle)};
+ }
  const base=await getActive(),latest=await getLatest();
  if(base.version!==latest)deny('A newer undeployed version exists. Review dashboard drafts before deploying; no write made.');
  const before=await request(versions+'/'+base.version),bindings=describeBindings(before,expectedD1),settings=versionSettings(before);

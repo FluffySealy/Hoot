@@ -31,6 +31,8 @@ jobs:
         run: |
           version="$(node scripts/check-reviewed-release.mjs)"
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+          mode="$(node -p "require('../.github/hoot-release.json').worker === 'VERIFY-HOOT' ? 'verify-existing' : 'deploy'")"
+          printf 'worker_mode=%s\n' "$mode" >> "$GITHUB_OUTPUT"
       - name: Shared engine, UI and binding-safety regression
         run: |
           node scripts/bundle-worker.mjs
@@ -46,12 +48,12 @@ jobs:
           HOOT_SFX_BANK: ${{ runner.temp }}/hoot-game-sfx.mp3
           HOOT_VERSION: ${{ steps.marker.outputs.version }}
         run: node scripts/build-pages.mjs
-      - name: Verify existing Worker and only then deploy reviewed module
+      - name: Verify exact Worker bundle or deploy explicitly approved module
         env:
           HOOT_WORKER_DEPLOY_TOKEN: ${{ secrets.HOOT_WORKER_DEPLOY_TOKEN }}
           HOOT_CLOUDFLARE_ACCOUNT_ID: ${{ vars.HOOT_CLOUDFLARE_ACCOUNT_ID }}
           HOOT_EXPECTED_D1_ID: ${{ vars.HOOT_EXPECTED_D1_ID }}
-          HOOT_DEPLOY_MODE: deploy
+          HOOT_DEPLOY_MODE: ${{ steps.marker.outputs.worker_mode }}
           HOOT_DEPLOY_CONFIRM: DEPLOY-HOOT
         run: node scripts/deploy-worker.mjs
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
