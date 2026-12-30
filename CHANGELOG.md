@@ -38,3 +38,6 @@ M5 daily quests/login reward rituals, reward receipt popup, feather particles, h
 ## 2026-12-30 — beta.4 release
 - Worker and stable GitHub Pages deployments succeeded; protected cloud save verified unchanged. Standalone PWA beta.4 published and verified that a waiting update activated after closing old clients, with its local save retained, offline shell ready, and live Bristol weather from OpenWeather.
 - Android beta.4 signed APK delivered, same package and signing certificate as beta.2, higher versionCode 40504. Verified native bundle app bytes and signature. Physical handset upgrade remains pending. GitHub update notice records actual release SHA. The notice alone is now excluded from automatic CI because it is metadata, not executable game code.
+
+### Device acceptance — 30 December 2026
+- Owner confirmed the beta.2 → beta.4 signed Android APK installed as an in-place update and retained existing game progress. First real Android save-continuity acceptance gate passed; native export/restore and Safari Home Screen/airplane-mode testing are separate pending checks.
