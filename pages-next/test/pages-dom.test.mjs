@@ -122,9 +122,17 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   d.prepare('UPDATE home_saves SET revision=revision+1,state_json=? WHERE owner_id=?').run(JSON.stringify(state),'hoot-owner');
   await dom.document.dispatchEvent({type:'visibilitychange'});
   if(dom.el('area-name').textContent!=='The Garden')await dom.el('room-next').onclick();
-  await eventual(()=>!dom.el('wildlife-visitor').hidden&&dom.el('wear-body').innerHTML.includes('m5-tailored-cardigans.webp'));
-  assert.equal(dom.el('wear-face-base').hidden,false);assert.equal(dom.el('wear-strap').hidden,false);assert.match(dom.el('wear-head').innerHTML,/m5-polish-wear-and-ui.webp/);assert.match(dom.el('wear-feet').innerHTML,/rig-boot-left/);
+  await eventual(()=>!dom.el('wildlife-visitor').hidden&&String(dom.el('wear-body').style['--worn-image']).includes('m5-rich-worn-fern-cardigan.webp'));
+  assert.equal(dom.el('wear-face-base').hidden,false);assert.equal(dom.el('wear-strap').hidden,false);assert.match(dom.el('wear-head').innerHTML,/m5-polish-wear-and-ui.webp/);assert.match(dom.el('wear-feet').style['--worn-image'],/m5-rich-worn-fern-wellies.webp/);assert.equal(dom.el('wear-body').innerHTML,'');
   assert.match(dom.el('wear-face-base').style['--fit-face-patch'],/m5-fitted-spectacle-base.webp/);
+  const beforePreview=JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
+  dom.el('bag-btn').onclick();assert.match(dom.el('panel').innerHTML,/Preview the Fern outfit/);
+  await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'preview-fern'}})}});
+  assert.match(dom.el('wear-head').style['--worn-image'],/m5-rich-worn-fern-beanie.webp/);
+  assert.equal(dom.el('wear-face-base').hidden,true);
+  assert.deepEqual(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json),beforePreview);
+  dom.el('bag-btn').onclick();assert.match(dom.el('wear-head').innerHTML,/m5-polish-wear-and-ui.webp/);dom.el('close-sheet').onclick();
+
   const f=wildlifeVisitor(state,'garden',now);assert.equal(dom.el('wildlife-visitor').dataset.visitor,f.id);
   assert.match(dom.el('wildlife-visitor').innerHTML,/m5-wildlife-friends.webp/);
   await dom.el('wildlife-visitor').onclick();

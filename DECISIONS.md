@@ -85,3 +85,6 @@ Sound effects have their own local volume/mute preference, first-gesture browser
 
 ## ADR — Fit wardrobe to the original pixel anatomy first
 2026-12-30 · beta.13. The neutral sprite must look convincing before animation. Use measured crown/rim contacts, torso spans and lower contour, and individual toe geometry in the 192×208 original frame. Render the same fabric in adjoining tapered bands with frame-specific waist width and shift; do not scale an inventory icon blindly or pre-render every outfit combination. Check individual items, mixed outfits, and representative animated frames at native and phone scale. Never alter the bare original sprite or the player's inventory/save.
+
+## ADR — Approve a dressed character before separating the garments
+2026-12-30 · beta.14. The owner rejected scaled inventory graphics and the flatter procedural sprite trial, and approved the rich knitted Fern complete outfit concept. Register garment-only artwork to the exact original sprite anatomy, give side views their own dedicated art, and bake each worn piece for each original frame. Keep the unmodified original owl and collectible thumbnails separate. A temporary non-rewarding preview provides owner testing before extending the wardrobe or distributing a new APK.

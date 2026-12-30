@@ -232,6 +232,13 @@ function applyRect(node,rect){
  if(!node||!rect)return;
  Object.assign(node.style,{left:pct(rect.x,192),top:pct(rect.y,208),width:pct(rect.w,192),height:pct(rect.h,208),bottom:'auto',right:'auto',transform:`rotate(${rect.angle}deg)${rect.mirror?' scaleX(-1)':''}`,transformOrigin:rect.origin||'50% 50%'});
 }
+function applyNativeSprite(node,row,col){
+ if(!node||node.hidden||node.dataset.nativeBand===undefined)return false;
+ const band=Number(node.dataset.nativeBand),columns=Number(node.dataset.nativeColumns);
+ Object.assign(node.style,{left:'0%',top:pct(-64,208),width:'100%',height:pct(272,208),right:'auto',bottom:'auto',transform:'none',transformOrigin:'50% 50%'});
+ node.style.setProperty('--worn-size',(columns*100)+'% 900%');
+ node.style.setProperty('--worn-pos',((band*8+col)/(columns-1)*100)+'% '+(row/8*100)+'%');return true
+}
 function applyBoot(node,prefix,r){
  for(const [key,val] of Object.entries({left:pct(r.x,192),top:pct(r.y,208),width:pct(r.w,192),height:pct(r.h,208),angle:r.angle+'deg'}))node.style.setProperty('--'+prefix+'-'+key,val);
 }
@@ -242,7 +249,7 @@ export function dressWardrobeFrame(nodes,row,col){
  const r=wardrobeFrame(row,col),pos=spritePosition(row,col);
  for(const key of ['head','body','neck','face']){
   const node=nodes[key];if(!node||node.hidden)continue;
-  node.dataset.side=String(r.side);applyRect(node,r[key][node.dataset.shape]);
+  node.dataset.side=String(r.side);if(!applyNativeSprite(node,row,col))applyRect(node,r[key][node.dataset.shape]);
  }
  if(nodes.body && !nodes.body.hidden){nodes.body.style.setProperty('--knit-variance',String(r.knitFit.variance));nodes.body.style.setProperty('--knit-shift',String(r.knitFit.shift));}
  if(nodes.hat)applyRect(nodes.hat,r.head['wizard-hat']);
@@ -253,7 +260,7 @@ export function dressWardrobeFrame(nodes,row,col){
  }
  if(nodes.faceBase){nodes.faceBase.hidden=!nodes.face||nodes.face.hidden;if(!nodes.faceBase.hidden)nodes.faceBase.style.backgroundPosition=pos;}
  if(nodes.pin&&!nodes.pin.hidden)applyRect(nodes.pin,r.pin);
- if(nodes.feet&&!nodes.feet.hidden){applyBoot(nodes.feet,'boot-l',r.bootL);applyBoot(nodes.feet,'boot-r',r.bootR);nodes.feet.dataset.side=String(r.side)}
+ if(nodes.feet&&!nodes.feet.hidden){if(!applyNativeSprite(nodes.feet,row,col)){applyBoot(nodes.feet,'boot-l',r.bootL);applyBoot(nodes.feet,'boot-r',r.bootR);}nodes.feet.dataset.side=String(r.side)}
  if(nodes.sprite)nodes.sprite.style.clipPath=nodes.feet&&!nodes.feet.hidden?'polygon('+r.toeClip.map(([x,y])=>pct(x,192)+' '+pct(y,208)).join(',')+')':'';
  const layered=['body','neck','pin','back'].some(k=>nodes[k]&&!nodes[k].hidden);
  for(let i=0;i<(nodes.foreground||[]).length;i++){
