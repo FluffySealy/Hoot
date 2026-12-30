@@ -37,3 +37,18 @@ test('M5 daily gifts and receipt acknowledgment are atomic across two local tabs
  assert.equal(Sim.pendingRewards(state).length,0);assert.equal(state.totalXP,4);assert.equal(validateBackup(makeBackup(state),now).daily.loginDays,1);
  now+=86400000;await action(first,act('daily_open'));assert.equal((await action(first,act('claim_login'))).data.result.ok,true);assert.equal((await json(second,'/api/save')).data.state.totalXP,8);
 });
+
+test('foreground visits award welcome gift once on current day, passive GET never awards',async()=>{
+ const store=memory();let now=t;const a=makeLocalGame({store,clock:()=>now}),b=makeLocalGame({store,clock:()=>now});
+ assert.equal((await json(a,'/api/save')).data.state.totalXP,0);
+ const res=await Promise.all([action(a,act('daily_visit')),action(b,act('daily_visit'))]);assert.equal(res.filter(r=>r.data.result.ok).length,1);
+ let s=(await json(a,'/api/save')).data.state;assert.equal(s.totalXP,4);assert.equal(s.daily.loginHistory.length,1);assert.equal(Sim.pendingRewards(s).filter(r=>r.type==='login').length,1);
+ now+=86400000;s=(await json(a,'/api/save')).data.state;assert.equal(s.totalXP,4);assert.equal((await action(b,act('daily_visit'))).data.result.ok,true);s=(await json(a,'/api/save')).data.state;assert.equal(s.totalXP,8);assert.equal(s.daily.loginHistory.length,2);
+});
+test('real local action crosses a level, creates honest unlock receipt and survives export without re-award',async()=>{
+ const store=memory(),g=makeLocalGame({store,clock:()=>t});const old=Sim.initial(t);old.totalXP=Sim.xpAtLevel(5)-2;old.daily=null;delete old.rewardReceipts;Sim.syncProgression(old);
+ const restored=(await json(g,'/api/local-restore',{method:'POST',body:makeBackup(old)})).data.state;assert.equal(Sim.pendingRewards(restored).length,0);
+ await action(g,act('pet'));const state=(await json(g,'/api/save')).data.state;const growth=Sim.pendingRewards(state).find(r=>r.type==='growth');
+ assert.equal(growth.ref,'5');assert.deepEqual(growth.areas,['garden']);assert.equal(growth.xp,0);
+ const clone=validateBackup(makeBackup(state),t);assert.deepEqual(clone.rewardReceipts,state.rewardReceipts);assert.equal((await json(g,'/api/save')).data.state.totalXP,Sim.xpAtLevel(5));
+});

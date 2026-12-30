@@ -1,7 +1,7 @@
 import {AREA_LEVELS} from './simulation.mjs';
 // Detailed painted game environment assets with a separate pixel weather layer.
-// All area progression is derived from the existing XP; view selection never
-// modifies the save or grants rewards.
+// All area unlocks are derived from XP; only an explicit eligible scene-visit
+// action can count toward an active daily quest.
 export const ROOMS=Object.freeze([
  {id:'attic',name:'The Cottage',level:AREA_LEVELS.attic,subtitle:'A cosy little Bristol home'},
  {id:'garden',name:'The Garden',level:AREA_LEVELS.garden,subtitle:'Roses, rain and a quiet pond'},

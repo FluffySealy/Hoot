@@ -1,4 +1,4 @@
-import {OUTFIT_SLOTS,currentOutfit,saveOutfit,applyOutfit,deleteOutfit,exchangeQuote,exchangeItem,editJournalNote,ITEMS,BADGES,SKILLS,ROUTES,SEASONS,SEASONAL_ROUTES,currentSeasonalRoutes,seasonalTierOdds,snackReward,routeInfo,routeAvailability,routeSkills,rareTierOdds,PERKS,availablePerkPoints,perkAvailability,learnPerk,profileLevel,xpAtLevel,asleep,tripPreview,favourite,favouriteChoice,itemLifetime,itemSource,togglePin,validateSave,londonParts,dailyView,DAILY_LOGIN_XP,pendingRewards,cuddleCompanion,canCuddle} from './simulation.mjs';
+import {OUTFIT_SLOTS,currentOutfit,saveOutfit,applyOutfit,deleteOutfit,exchangeQuote,exchangeItem,editJournalNote,ITEMS,BADGES,SKILLS,ROUTES,SEASONS,SEASONAL_ROUTES,currentSeasonalRoutes,seasonalTierOdds,snackReward,routeInfo,routeAvailability,routeSkills,rareTierOdds,PERKS,availablePerkPoints,perkAvailability,learnPerk,profileLevel,xpAtLevel,asleep,tripPreview,favourite,favouriteChoice,itemLifetime,itemSource,togglePin,validateSave,londonParts,dailyView,DAILY_QUESTS,DAILY_LOGIN_XP,pendingRewards,cuddleCompanion,canCuddle} from './simulation.mjs';
 import {createPlatform} from './platform.mjs';
 import {createCottageMusic} from './music.mjs';
 import {ROOMS,availableRooms,safeRoom,nextRoom,drawWorld} from './world.mjs';
@@ -132,14 +132,22 @@ function mood(){return s.trip?'Exploring':asleep(s,now())?'Sleepy':s.happiness>=
 function gate(title,text,retry=true){$('access-heading').textContent=title;$('access-message').textContent=text;$('access-retry').hidden=!retry;$('access').hidden=false;el.home.hidden=true;el.home.inert=true}
 let dailyOpening=false,rewardIds=[],dismissingRewards=false;
 function maybeOpenDaily(){
- if(!ready||!s||document.hidden||dailyOpening||s.daily?.day>=londonParts(now()).date)return;
- dailyOpening=true;mutate({kind:'daily_open'},{announce:false}).finally(()=>{dailyOpening=false});
+ if(!ready||!s||document.hidden||dailyOpening)return;const d=dailyView(s,now());if(d.locked||d.loginClaimed)return;
+ dailyOpening=true;mutate({kind:'daily_visit'},{announce:false}).finally(()=>{dailyOpening=false});
 }
 function rewardTitle(r){
  if(r.type==='adventure')return (r.full?'Home from ':'Recalled from ')+(routeInfo(r.ref)?.name||'an adventure');
- if(r.type==='quest')return 'Quest complete · '+(dailyView(s,now()).quests.find(q=>q.id===r.ref)?.title||'Daily quest');
+ if(r.type==='quest')return 'Quest complete · '+(DAILY_QUESTS.find(q=>q.id===r.ref)?.title||'Daily quest');
  if(r.type==='badge')return 'Badge unlocked · '+(BADGES.find(b=>b[0]===r.ref)?.[1]||'Achievement');
+ if(r.type==='growth')return 'Level '+r.ref+' reached!'
  return 'Your daily welcome gift';
+}
+function receiptItems(r){
+ const counts=new Map();for(const id of r.items)counts.set(id,(counts.get(id)||0)+1);
+ return counts.size?'<div class="reward-items">'+[...counts].map(([id,n])=>'<div>'+itemArt(id,ITEMS[id]?.icon)+'<small>'+escape(ITEMS[id]?.name||'Keepsake')+(n>1?' ×'+n:'')+'</small><small class="reward-rarity">'+escape(ITEMS[id]?.rarity||'')+'</small></div>').join('')+'</div>':'';
+}
+function rewardRow(r){
+ return '<article class="reward-row"><div class="reward-row-icon">'+escape(r.type==='badge'?BADGES.find(b=>b[0]===r.ref)?.[2]||'✦':r.type==='adventure'?'🧭':r.type==='quest'?'✓':r.type==='growth'?'★':'🎁')+'</div><div><strong>'+escape(rewardTitle(r))+'</strong>'+(r.xp?'<span class="reward-xp">+'+r.xp+' XP</span>':'')+receiptItems(r)+(r.skill?'<p>+'+r.points+' '+escape(r.skill)+' practice</p>':'')+(r.areas?.length?'<p class="reward-unlock">New places: '+r.areas.map(id=>escape(ROOMS.find(room=>room.id===id)?.name||id)).join(' · ')+'</p>':'')+'</div></article>';
 }
 function renderRewards(){
  const d=$('reward-dialog'),list=$('reward-list'),total=$('reward-total');if(!ready||!s||!d)return;
@@ -148,7 +156,8 @@ function renderRewards(){
  if(d.open&&ids.join('|')===rewardIds.join('|'))return;
  rewardIds=ids;const earned=rows.reduce((sum,r)=>sum+r.xp,0);
  total.textContent=earned?'+'+earned+' XP earned':'A new little achievement!';
- list.innerHTML=rows.map(r=>'<article class="reward-row"><div class="reward-row-icon">'+escape(r.type==='badge'?BADGES.find(b=>b[0]===r.ref)?.[2]||'✦':r.type==='adventure'?'🧭':r.type==='quest'?'✓':'🎁')+'</div><div><strong>'+escape(rewardTitle(r))+'</strong>'+(r.xp?'<span class="reward-xp">+'+r.xp+' XP</span>':'')+(r.items.length?'<div class="reward-items">'+r.items.map(id=>'<div>'+itemArt(id,ITEMS[id]?.icon)+'<small>'+escape(ITEMS[id]?.name||'Keepsake')+'</small></div>').join('')+'</div>':'')+(r.skill?'<p>+'+r.points+' '+escape(r.skill)+' practice</p>':'')+'</div></article>').join('');
+ list.innerHTML=rows.map(rewardRow).join('');
+ const owl=$('reward-owl');owl.style.setProperty('--reward-atlas','url("'+assetUrl('hoot-runtime-atlas.webp')+'")');owl.classList.toggle('still',!motionAllowed());
  if(!d.open)d.showModal();
 }
 async function dismissRewards(){
@@ -196,7 +205,7 @@ function renderWorld(){
  if(lastSceneRoom!==roomId){lastSceneRoom=roomId;$('scene-art').src=assetUrl(roomArt[roomId]+'.webp');$('scene-art').alt=room.name+' · detailed pixel art';drawWorld($('world'),roomId,weather,weatherFrame)}
 }
 let roomSwitching=false;
-async function cycleRoom(dir){if(!ready||!s||roomSwitching)return;const epoch=appEpoch;const r=nextRoom(roomId,profileLevel(s).level,dir,s.unlockedAreas||[]);if(r.id===roomId)return;roomSwitching=true;await preloadRoom(r.id);roomSwitching=false;if(!ready||!s||epoch!==appEpoch)return;if(!s.trip&&!asleep(s,now()))animation.play(dir===1?'right':'left');roomId=r.id;try{localStorage.setItem(platform.storage.room,roomId)}catch{};renderWorld();say(r.subtitle,1500)}
+async function cycleRoom(dir){if(!ready||!s||roomSwitching)return;const epoch=appEpoch;const r=nextRoom(roomId,profileLevel(s).level,dir,s.unlockedAreas||[]);if(r.id===roomId)return;roomSwitching=true;await preloadRoom(r.id);roomSwitching=false;if(!ready||!s||epoch!==appEpoch)return;if(!s.trip&&!asleep(s,now()))animation.play(dir===1?'right':'left');roomId=r.id;try{localStorage.setItem(platform.storage.room,roomId)}catch{};renderWorld();say(r.subtitle,1500);if(!s.trip&&r.id!=='attic'&&dailyView(s,now()).quests.some(q=>q.id==='scene'&&!q.complete))await mutate({kind:'visit_scene',area:r.id},{redraw:false})}
 $('room-prev').onclick=()=>cycleRoom(-1);$('room-next').onclick=()=>cycleRoom(1);
 function weatherLabel(w){return ({clear:'Clear',cloud:'Cloudy',fog:'Fog',rain:'Rain',snow:'Snow',thunder:'Thunderstorm',unknown:'Weather unavailable'})[w?.kind]||'Weather unavailable'}
 async function loadWeather(){
@@ -271,11 +280,22 @@ function renderCollection(){let html='<div class="actions">'+['Owned','All desig
  return html+(collect==='Owned'?wardrobePanel():'')+'<div class="collection-filters"><label class="field search-field">Find a keepsake<input type="search" data-filter="query" maxlength="70" value="'+escape(collectionFilters.query)+'" placeholder="Name, family or route"></label>'+optionFilter('kind',[['all','All types'],['plushie','Plushies'],['toy','Toys'],['fruit','Fruit'],['outfit','Outfits']],'Type')+optionFilter('rarity',[['all','All rarities'],...['Common','Uncommon','Rare','Epic','Legendary','Mythic'].map(x=>[x,x])],'Rarity')+optionFilter('season',[['all','All editions'],['permanent','Permanent'],['2027','Seasonal 2027']],'Edition')+(collect==='All designs'?optionFilter('owned',[['all','All'],['owned','Owned'],['missing','Missing']],'Ownership'):'')+'</div><div id="collection-results">'+collectionGrid()+'</div>'+(collect==='Owned'?selectedDetail():'');
 }
 function renderJournal(){const history=platform.capabilities.chatRewards&&Array.isArray(s.chatEvents)?s.chatEvents:[];return '<p>Little moments, discoveries and fictional trip stories. No real chat transcripts are stored here.</p>'+(platform.capabilities.chatRewards?'<h2>Conversation reward history</h2><p>'+(s.chatEnabled?'Rewards enabled.':'Rewards paused.')+' This history is separate from the fictional journal. You can undo an incorrect reward; replaying it will not award XP again.</p><div class="list">'+(history.length?history.slice().reverse().map(e=>'<article class="journal-row"><strong>'+escape(e.type.replaceAll('_',' '))+' · '+(e.undone?'Corrected':'+'+e.xp+' XP')+'</strong><small>'+new Date(e.at).toLocaleString('en-GB',{timeZone:'Europe/London',dateStyle:'medium',timeStyle:'short'})+'</small>'+(!e.undone?button('Undo reward','undo-reward','subtle','data-id="'+escape(e.id)+'"'):'')+'</article>').join(''):'<div class="box">No real conversation rewards yet.</div>')+'</div><h2>Scrapbook</h2>':'')+'<div class="list">'+s.journal.map(e=>'<article class="journal-row"><strong>'+escape(e.title)+'</strong><small>'+new Date(e.at).toLocaleString('en-GB',{timeZone:'Europe/London',dateStyle:'medium',timeStyle:'short'})+' · '+escape(e.type==='trip'?'Fictional adventure':e.type==='chat_reward'?'Real conversation milestone':'Game activity')+'</small><p>'+escape(e.body)+'</p>'+(e.postcard?postcardArt(routeInfo(e.postcard.route),false):'')+(e.type!=='chat_reward'?'<label class="field">Scrapbook note<textarea maxlength="500" data-note="'+escape(e.id)+'" placeholder="A little memory to keep…">'+escape(e.note||'')+'</textarea></label>'+button('Save note','edit-journal','subtle','data-id="'+escape(e.id)+'"'):'')+button('Remove entry','delete-journal','subtle','data-id="'+escape(e.id)+'"')+'</article>').join('')+'</div>'}
+function giftCalendar(d){
+ const current=Date.parse(d.day+'T00:00:00Z'),history=new Set(d.loginHistory);
+ return '<div class="gift-calendar" aria-label="Last seven welcome gifts">'+Array.from({length:7},(_,i)=>{const dt=new Date(current-(6-i)*86400000),day=dt.toISOString().slice(0,10),earned=history.has(day);return '<div class="gift-day'+(earned?' gift-earned':'')+(day===d.day?' gift-today':'')+'" aria-label="'+escape(day+(earned?' collected':' not collected'))+'"><small>'+dt.toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'})+'</small><strong>'+(earned?'✓':'·')+'</strong></div>'}).join('')+'</div>';
+}
+function questCard(q){
+ const next=q.id==='pet'?['Pet Hoot','quest-pet']:q.id==='adventure'?['Plan adventure','open-adventures']:q.id==='scene'?['Visit a place','quest-scene']:['Open bag','quest-bag'];
+ return '<article class="quest-card'+(q.complete?' quest-done':'')+'"><div class="quest-icon">'+escape(q.icon)+'</div><div class="quest-body"><strong>'+escape(q.title)+'</strong><p>'+escape(q.description)+'</p><div class="progress"><i style="width:'+(q.count/q.target*100)+'%"></i></div><small>'+q.count+' / '+q.target+' · '+(q.complete?'Reward earned ✓':'+'+q.xp+' XP on completion')+'</small>'+(!q.complete?button(next[0],next[1],'quest-next',q.id==='pet'&&s.trip?'disabled':''):'')+'</div></article>';
+}
 function renderQuests(){
  const d=dailyView(s,now()),complete=d.quests.filter(q=>q.complete).length;
- return '<section class="quest-banner"><p class="eyebrow">LITTLE RITUALS</p><h2>Make today a lovely day</h2><p>Three gentle quests reset at midnight Bristol time. Miss a day? That’s okay. Nothing is lost.</p><div class="quest-counter">'+complete+' of '+d.quests.length+' complete</div><div class="progress"><i style="width:'+(complete/d.quests.length*100)+'%"></i></div></section>'+
- '<section class="quest-gift"><span class="quest-big-icon">🎁</span><div><small>DAILY WELCOME GIFT</small><h2>A little surprise</h2><p>+ '+DAILY_LOGIN_XP+' XP and an apple · '+d.loginDays+' gifts collected in total.</p>'+button(d.loginClaimed?'Collected today':d.locked?'Check device date':'Collect today’s gift','claim-login','primary',d.loginClaimed||d.locked?'disabled':'')+'</div></section>'+
- '<h2>Today’s quests</h2><div class="quest-list">'+d.quests.map(q=>'<article class="quest-card'+(q.complete?' quest-done':'')+'"><div class="quest-icon">'+escape(q.icon)+'</div><div class="quest-body"><strong>'+escape(q.title)+'</strong><p>'+escape(q.description)+'</p><div class="progress"><i style="width:'+(q.count/q.target*100)+'%"></i></div><small>'+q.count+' / '+q.target+' · '+(q.complete?'Reward earned ✓':'+'+q.xp+' XP on completion')+'</small></div></article>').join('')+'</div>';
+ const groups=[['In progress',d.quests.filter(q=>q.count&&!q.complete)],['Available',d.quests.filter(q=>!q.count&&!q.complete)],['Completed',d.quests.filter(q=>q.complete)]];
+ const recent=(s.rewardReceipts||[]).slice(-12).reverse();
+ return '<section class="quest-banner"><p class="eyebrow">LITTLE RITUALS</p><h2>Make today a lovely day</h2><p>Three gentle, rotating quests reset at midnight Bristol time. Miss a day? That’s okay. Nothing is lost.</p><div class="quest-counter">'+complete+' of '+d.quests.length+' complete</div><div class="progress"><i style="width:'+(complete/d.quests.length*100)+'%"></i></div></section>'+
+ '<section class="quest-gift"><span class="quest-big-icon">🎁</span><div><small>DAILY WELCOME GIFT</small><h2>A little surprise</h2><p>+ '+DAILY_LOGIN_XP+' XP and an apple · '+d.loginDays+' gifts collected in total.</p>'+button(d.loginClaimed?'Collected today':d.locked?'Check device date':'Collect today’s gift','claim-login','primary',d.loginClaimed||d.locked?'disabled':'')+giftCalendar(d)+'</div></section>'+
+ '<h2>Today’s quests</h2>'+groups.filter(([,rows])=>rows.length).map(([title,rows])=>'<h3 class="quest-group-title">'+title+' · '+rows.length+'</h3><div class="quest-list">'+rows.map(questCard).join('')+'</div>').join('')+
+ '<h2>Recent rewards</h2><p>A little record of what you earned. Opening this history never awards anything again.</p><div class="reward-list">'+(recent.length?recent.map(r=>'<div class="reward-history-row">'+rewardRow(r)+'<small>'+escape(new Date(r.at).toLocaleDateString('en-GB',{timeZone:'Europe/London',dateStyle:'medium'}))+'</small></div>').join(''):'<div class="box">Your first keepsake will appear here.</div>')+'</div>';
 }
 function renderPanel(preserve=true){if(!mode||!s)return;const y=preserve?el.panel.scrollTop:0;el.title.textContent=mode==='Bag'?'Bag':tab;el.kicker.textContent=mode==='Bag'?'LITTLE TREASURES':'THE LITTLE ATTIC';el.tabs.hidden=mode==='Bag';if(mode==='Menu')el.tabs.innerHTML=['Hoot','Adventures','Quests','Collection','Journal'].map(t=>'<button class="'+(t===tab?'selected':'')+'" data-tab="'+t+'">'+t+'</button>').join('');el.panel.innerHTML=mode==='Bag'?renderBag():tab==='Hoot'?renderHoot():tab==='Adventures'?renderAdventure():tab==='Quests'?renderQuests():tab==='Collection'?renderCollection():renderJournal();el.panel.scrollTop=y;}
 async function doUse(id,action){const res=await mutate({kind:'use',item:id,action});if(!ready||!s)return;if(!res?.ok){message(res?.reason||'That item could not be used.');return}if(action==='feed'){feedback(res.xp,true);hop();say(res.practice?'Yum! +1 '+res.practice:'Mmm, delicious!');selected=null;}else if(action==='play'){const i=item(id);if(i&&info(i).kind==='toy'){close();playToy(i);animation.play(['fly','ribbon','planet'].includes(info(i).motion)?'toss':'hop');say(info(i).interaction||'Jingle jingle!')}else if(i&&info(i).kind==='plushie'){close();const n=plushCounter++,species=i.itemId;const motion=!canCuddle(s,i.instanceId)?'toss':species.includes('frog')?['toss','hold','snuggle'][n%3]:species.includes('otter')?['hold','snuggle','toss'][n%3]:['hold','toss','snuggle'][n%3];showPlushMoment(motion,i);say(species.includes('frog')&&motion==='toss'?'Ribbit! Hop, hop!':species.includes('otter')&&motion==='hold'?'Anything in your little pocket?':species.includes('robin')&&motion==='hold'?'A tiny duet!':species.includes('pigeon')&&motion==='hold'?'Coo coo!':motion==='toss'?'Wheee!':motion==='snuggle'?'A little cuddle.':'Look who I have!')}else{hop();feedback(0,true);say('That was fun!')}}else if(action==='give'){close();showPlushMoment('snuggle',item(id));say('A friend for me!')}else if(action==='wear'){hop();say('A rather splendid outfit.')}else if(action==='bed'){message('Bedtime companion chosen.')}else if(action==='shelf'){message('Placed on the shelf.')}if(mode)renderPanel(true)}
@@ -298,6 +318,9 @@ el.panel.addEventListener('click',async ev=>{
  if(a==='exchange'){const id=selected,q=exchangeQuote(s,id);if(!q.ok)return;if(confirm('Exchange this spare for '+q.materials+' stitching materials? The other copy stays.')){const res=await mutate({kind:'exchange',item:id});if(res?.ok){selected=null;renderPanel();message('Added '+res.materials+' stitching materials.')}else message(res?.reason||'Not exchanged.');}return}
  if(a==='edit-journal'){const id=b.dataset.id,note=String([...el.panel.querySelectorAll('[data-note]')].find(x=>x.dataset.note===id)?.value||'').slice(0,500);const ok=await mutate({kind:'edit_journal',journal:id,note});message(ok?'Scrapbook note saved.':'Note not saved.');return}
  if(a==='pack'){tripChoices.passenger=selected;open('Menu','Adventures');return}
+ if(a==='quest-pet'){await doPet();return}
+ if(a==='quest-bag'){open('Bag');return}
+ if(a==='quest-scene'){close();if(roomId==='attic')await cycleRoom(1);else say('Use the room arrows to visit another place.',2500);return}
  if(a==='open-quests'||a==='open-adventures'){const next=a==='open-quests'?'Quests':'Adventures';open('Menu',next);mutate({kind:'tab',tab:next},{redraw:false});return}
  if(a==='claim-login'){const result=await mutate({kind:'claim_login'});if(result&&!result.ok)message(result.reason);return}
  if(a==='pet'){await doPet();return}

@@ -4,7 +4,7 @@ import * as Sim from './simulation.mjs';
 const ID=/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,79}$/;
 const keys=(value,names)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(k=>names.includes(k));
 export function applyGameAction(s,act,now,{random=Math.random,extension}={}){
- if(!keys(act,['kind','id','item','action','name','skill','passenger','setting','value','tab','collection','journal','event_id','route','perk','pin_kind','pin_id','outfit','note','reward_ids'])||!ID.test(act.id||''))throw Error('Invalid action.');
+ if(!keys(act,['kind','id','item','action','name','skill','passenger','setting','value','tab','collection','journal','event_id','route','perk','pin_kind','pin_id','outfit','note','reward_ids','area'])||!ID.test(act.id||''))throw Error('Invalid action.');
  const receipt=s.actionReceipts.find(x=>x.id===act.id);if(receipt){if(receipt.kind!==act.kind)throw Error('Action ID is already used.');return receipt.result;}
  let r;
  switch(act.kind){
@@ -17,6 +17,8 @@ export function applyGameAction(s,act,now,{random=Math.random,extension}={}){
  case 'recall':r=Sim.settleTrip(s,now);break;
  case 'setting':if(!['motion','haptics','sound'].includes(act.setting)||typeof act.value!=='boolean')throw Error('Invalid setting.');s.settings[act.setting]=act.value;r=true;break;
  case 'daily_open':r=Sim.openDaily(s,now);break;
+ case 'daily_visit':r=Sim.claimDailyLogin(s,now);break;
+ case 'visit_scene':r=Sim.visitScene(s,act.area,now);break;
  case 'claim_login':r=Sim.claimDailyLogin(s,now);break;
  case 'ack_rewards':r=Sim.acknowledgeRewards(s,act.reward_ids);break;
  case 'tab':if(!['Hoot','Adventures','Quests','Collection','Journal'].includes(act.tab))throw Error('Invalid tab.');s.lastTab=act.tab;r=true;break;

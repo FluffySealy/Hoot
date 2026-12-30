@@ -60,6 +60,7 @@ test('actual Pages UI: anonymous gate, one-time pairing, all protected art, clou
   assert.ok(!paths.some(p=>p.path==='/api/save'||p.path.startsWith('/assets/')));
   await page.goto(ORIGIN+'/Hoot/#code='+code);await page.locator('#home').waitFor({state:'visible',timeout:12000});
   assert.equal(await page.locator('#access').isVisible(),false);assert.equal(new URL(page.url()).hash,'');
+  await page.locator('#reward-dialog[open]').waitFor({state:'visible'});assert.match(await page.locator('#reward-total').textContent(),/4 XP/);await page.locator('#reward-dismiss').click();await page.locator('#reward-dialog').waitFor({state:'hidden'});
   assert.equal(await page.locator('#scene-art').getAttribute('src').then(x=>x.startsWith('blob:')),true);
   assert.match(await page.locator('#owl-img').evaluate(x=>x.style.getPropertyValue('--hoot-atlas')),/blob:/);
   assert.deepEqual(paths.filter(p=>p.method==='GET'&&p.path.startsWith('/assets/')).map(p=>p.path.slice(8)).sort(),FILES.sort());
@@ -67,11 +68,9 @@ test('actual Pages UI: anonymous gate, one-time pairing, all protected art, clou
   await page.locator('#room-next').click();await page.waitForFunction(()=>document.getElementById('area-name').textContent==='The Garden');
   await page.locator('#bag-btn').click();assert.equal(await page.locator('#panel img.item-sprite[src^="blob:"]').count(),2);await page.locator('#close-sheet').click();
   await page.locator('#menu-btn').click();assert.match(await page.locator('#panel').textContent(),/Level 3/);
-  await page.locator('#panel [data-action=pet]').click();await page.waitForFunction(()=>document.getElementById('panel').textContent.includes('345 lifetime XP'));
-  assert.equal(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json).totalXP,345);
-  await page.locator('[data-tab=Quests]').click();await page.locator('#panel [data-action=claim-login]').click();
-  await page.locator('#reward-dialog[open]').waitFor({state:'visible'});assert.match(await page.locator('#reward-total').textContent(),/4 XP/);
-  await page.locator('#reward-dismiss').click();await page.locator('#reward-dialog').waitFor({state:'hidden'});
+  await page.locator('#panel [data-action=pet]').click();await page.waitForFunction(()=>document.getElementById('panel').textContent.includes('349 lifetime XP'));
+  assert.equal(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json).totalXP,349);
+  await page.locator('[data-tab=Quests]').click();assert.equal(await page.locator('#panel [data-action=claim-login]').isDisabled(),true);assert.match(await page.locator('#panel').textContent(),/Recent rewards/);
   assert.match(await page.locator('#panel').textContent(),/Collected today/);
   const exchanges=paths.filter(p=>p.path==='/api/pages/exchange'&&p.method==='POST').length;
   await page.reload();await page.locator('#home').waitFor({state:'visible',timeout:12000});

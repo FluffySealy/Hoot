@@ -22,10 +22,10 @@ export function validateBackup(value,now=Date.now()){
 }
 export function makeLocalGame({store,clock=Date.now}){
  const transact=async fn=>store.transact(current=>{
-  const now=clock();let s=current?.state?enrich(Sim.validateSave(current.state)):enrich(Sim.initial(now));const before=JSON.stringify(s);
+  const now=clock();let s=current?.state?enrich(Sim.validateSave(current.state)):enrich(Sim.initial(now));const before=JSON.stringify(s);let growth=Sim.progressSnapshot(s);
   const reconciliation=Sim.reconcile(s,now);let result=fn(s,now);
-  if(result?.replacement){s=validateBackup(result.replacement,now);Sim.reconcile(s,now);result={restored:true}}
-  Sim.syncProgression(s);Sim.syncFavourites(s);Sim.validateSave(s);
+  if(result?.replacement){s=validateBackup(result.replacement,now);growth=Sim.progressSnapshot(s);Sim.reconcile(s,now);result={restored:true}}
+  Sim.syncProgression(s);Sim.syncFavourites(s);Sim.recordGrowth(s,growth,now);Sim.validateSave(s);
   const changed=before!==JSON.stringify(s);
   const revision=(current?.revision||0)+(changed||!current?1:0);
   if(JSON.stringify(s).length>MAX)throw Error('Save exceeds storage limit. Export before continuing.');

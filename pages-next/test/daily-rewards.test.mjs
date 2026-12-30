@@ -38,3 +38,23 @@ test('rollover resets only quest counters and gift availability, retains previou
  const corrupt=structuredClone(s);corrupt.daily.counts.pet=999;assert.throws(()=>S.validateSave(corrupt),/Invalid daily/);
  const corruptReceipt=structuredClone(s);corruptReceipt.rewardReceipts[0].xp=999;assert.throws(()=>S.validateSave(corruptReceipt),/Invalid login receipt/);
 });
+
+test('old active M5.2 plan remains locked for today; new day rotates a feasible plan and preserves history',()=>{
+ const s=fresh(),today=S.londonParts(now).date;
+ s.daily={day:today,loginClaimed:true,loginDays:1,counts:{pet:2,play:1,adventure:0}};
+ S.validateSave(s);const before=structuredClone(s.daily);action(s,'daily_open',now);assert.deepEqual(s.daily,before);assert.equal(action(s,'daily_visit',now).ok,false);
+ const next=now+86400000;action(s,'daily_open',next);assert.deepEqual(s.daily.plan,['pet','snack','adventure']);assert.deepEqual(s.daily.loginHistory,[today]);assert.equal(s.daily.counts.pet,0);
+ action(s,'daily_visit',next);assert.equal(s.daily.loginHistory.length,2);const apple=s.inventory.find(i=>i.itemId==='apple');action(s,'use',next,{item:apple.instanceId,action:'feed'});assert.equal(s.daily.counts.snack,1);assert.equal(S.pendingRewards(s).filter(r=>r.type==='quest'&&r.ref==='snack').length,1);S.validateSave(s);
+});
+test('scene task is offered only when attainable, uses explicit genuine unlocked visit and awards once',()=>{
+ const date=now+2*86400000,s=fresh();assert.equal(S.dailyView(s,date).quests.some(q=>q.id==='scene'),false);assert.equal(action(s,'visit_scene',date,{area:'garden'}),false);
+ s.totalXP=S.xpAtLevel(5);S.syncProgression(s);action(s,'daily_open',date);assert.equal(s.daily.plan.includes('scene'),true);
+ assert.equal(action(s,'visit_scene',date,{area:'troopers'}),false);assert.equal(action(s,'visit_scene',date,{area:'attic'}),false);assert.equal(s.daily.counts.scene,0);
+ const before=s.totalXP;assert.equal(action(s,'visit_scene',date,{area:'garden'}),true);assert.equal(s.totalXP,before+5);action(s,'visit_scene',date,{area:'garden'});assert.equal(s.totalXP,before+5);S.validateSave(s);
+});
+test('growth receipt reflects genuine level and location gained, migration alone grants none',()=>{
+ const s=fresh();s.totalXP=S.xpAtLevel(5)-2;S.syncProgression(s);const before=S.progressSnapshot(s);
+ action(s,'pet');S.syncProgression(s);S.recordGrowth(s,before,now);
+ const growth=S.pendingRewards(s).find(r=>r.type==='growth');assert.deepEqual(growth.areas,['garden']);assert.equal(growth.ref,'5');assert.equal(growth.xp,0);assert.equal(s.totalXP,S.xpAtLevel(5));S.recordGrowth(s,before,now);assert.equal(S.pendingRewards(s).filter(r=>r.type==='growth').length,1);
+ const legacy=fresh();delete legacy.progressionVersion;delete legacy.earnedLevelFloor;delete legacy.unlockedAreas;legacy.totalXP=700;const prior=S.progressSnapshot(legacy);S.syncProgression(legacy);S.recordGrowth(legacy,prior,now);assert.equal(S.pendingRewards(legacy).length,0);S.validateSave(s);
+});

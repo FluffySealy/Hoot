@@ -25,7 +25,7 @@ function validatedImport(s,time){
 async function row(db,owner){return db.prepare('SELECT revision,state_json,updated_at FROM home_saves WHERE owner_id=?1').bind(owner).first();}
 const resultState=(r,s,now)=>({exists:true,revision:r.revision,state:s,serverTime:now});
 async function initialize(db,owner,local,now){
- const s=local?validatedImport(local,now):enrich(Sim.initial(now));Sim.reconcile(s,now);
+ const s=local?validatedImport(local,now):enrich(Sim.initial(now));const growth=Sim.progressSnapshot(s);Sim.reconcile(s,now);Sim.recordGrowth(s,growth,now);Sim.validateSave(s);
  const r=await db.prepare('INSERT OR IGNORE INTO home_saves(owner_id,revision,state_json,updated_at) VALUES(?1,1,?2,?3)').bind(owner,JSON.stringify(s),now).run();
  const current=await row(db,owner);
  return {...resultState(current,enrich(JSON.parse(current.state_json)),now),created:r.meta.changes===1};
@@ -33,7 +33,7 @@ async function initialize(db,owner,local,now){
 async function update(db,owner,fn,now=Date.now()){
  for(let attempt=0;attempt<8;attempt++){
   const old=await row(db,owner);if(!old)return {exists:false,serverTime:now};
-  const s=enrich(Sim.validateSave(JSON.parse(old.state_json)));const rec=Sim.reconcile(s,now);const before=JSON.stringify(s);const result=fn(s);Sim.syncProgression(s);Sim.syncFavourites(s);const text=JSON.stringify(s);if(text.length>900000)throw Error('Save is too large. Export it and contact Hoot before proceeding.');
+  const s=enrich(Sim.validateSave(JSON.parse(old.state_json)));const growth=Sim.progressSnapshot(s);const rec=Sim.reconcile(s,now);const before=JSON.stringify(s);const result=fn(s);Sim.syncProgression(s);Sim.syncFavourites(s);Sim.recordGrowth(s,growth,now);Sim.validateSave(s);const text=JSON.stringify(s);if(text.length>900000)throw Error('Save is too large. Export it and contact Hoot before proceeding.');
   if(text===before&&!rec.changed)return {...resultState(old,s,now),result,returned:rec.result};
   const cas=await db.prepare('UPDATE home_saves SET revision=revision+1,state_json=?1,updated_at=?2 WHERE owner_id=?3 AND revision=?4').bind(text,now,owner,old.revision).run();
   if(cas.meta.changes===1)return {...resultState({revision:old.revision+1},s,now),result,returned:rec.result};
