@@ -23,5 +23,5 @@ test('local, cloud and native-like platform modes share renderer but not identit
 test('HTML target slots keep public local CSP account-free and cloud backend isolated',async()=>{
  const t=await readFile(new URL('../frontend-reviewed/index.html',import.meta.url),'utf8');
  const cloud=renderShell(t,{target:'cloud',apiOrigin:'https://fixture.example'}),pwa=renderShell(t,{target:'pwa'}),native=renderShell(t,{target:'native',fixture:true});
- assert.match(cloud,/connect-src https:\/\/fixture.example/);assert.match(pwa,/connect-src https:\/\/hoot-home-api\.developmentconnor\.workers\.dev\/public\/weather;/);assert.doesNotMatch(pwa,/fixture\.example/);assert.match(pwa,/manifest.webmanifest/);assert.doesNotMatch(native,/manifest.webmanifest/);assert.match(native,/CI FIXTURE/);assert.throws(()=>renderShell(t,{target:'pwa',apiOrigin:'https://fixture.example'}));
+ assert.match(cloud,/connect-src https:\/\/fixture.example/);assert.match(pwa,/connect-src 'self' https:\/\/hoot-home-api\.developmentconnor\.workers\.dev\/public\/weather;/);assert.doesNotMatch(pwa,/fixture\.example/);assert.match(pwa,/manifest.webmanifest/);assert.doesNotMatch(native,/manifest.webmanifest/);assert.match(native,/CI FIXTURE/);assert.throws(()=>renderShell(t,{target:'pwa',apiOrigin:'https://fixture.example'}));
 });

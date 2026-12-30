@@ -25,3 +25,5 @@ test('host-wrapped online HTML does not change verified offline shell',async()=>
 test('changed offline-shell payload fails closed; prior active release remains',async()=>{
  const x=await sandbox({corrupt:'offline-shell.json'});await assert.rejects(x.event('install'),/Mixed or corrupt update/);assert.ok(x.cached.has(x.old));assert.ok(x.cached.has(x.outside));assert.equal(x.cached.size,2);
 });
+
+test('offline soundtrack is served from the verified cache',async()=>{const x=await sandbox();await x.event('install');await x.event('activate');const r=await x.event('fetch',{request:{method:'GET',url:x.scope+'cottage-piano.mp3'}});assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),await readFile(resolve(dir,'cottage-piano.mp3')))});
