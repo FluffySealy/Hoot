@@ -128,3 +128,21 @@
 
 .collection-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px;padding:8px;border:1px solid #78654a;border-radius:12px;background:#30271e;margin:10px 0}.collection-filters .field{margin:0}.collection-filters .search-field{grid-column:1/-1}.collection-filters select,.collection-filters input{min-width:0;width:100%}.collection-count{display:block;padding:5px 2px 8px;color:#c6b999;font-size:.78rem}.item-source{display:block!important;color:#aab995!important;font-size:.7rem!important;line-height:1.25;margin-top:4px}.interests{grid-template-columns:repeat(3,minmax(0,1fr))}.interests small{font-size:.69rem}.interests strong{font-size:1.05rem}
 .atlas-sleep{background-image:var(--sleep-atlas,none)}.scene.sleeping .shelf-plushie .atlas-sleep{animation:plush-sleep 5s ease-in-out infinite}.home.reduced .shelf-plushie .atlas-sleep{animation:none!important}
+/* Final M4: small hand-authored pixel props and outfit layers. */
+.pixel-prop{display:block;width:100%;height:100%;filter:drop-shadow(1px 2px 0 #39281d70);image-rendering:pixelated}
+.owl-body .pixel-wear{background:none!important;aspect-ratio:1}
+#wear-back{left:66%;top:49%;width:39%;z-index:1;transform:rotate(12deg)}
+#wear-feet{left:20%;bottom:-3%;width:60%;height:37%;z-index:5}
+#wear-face{left:15%;top:18%;width:70%;height:40%;z-index:5}
+#wear-pin{left:61%;top:51%;width:18%;height:18%;z-index:6}
+#wear-head[data-shape="beanie"]{left:6%;top:-19%;width:88%;aspect-ratio:1.4}
+#wear-body[data-shape="cardigan"]{left:10%;bottom:3%;width:80%;height:50%;z-index:2}
+#wear-neck[data-shape="bowtie"]{left:26%;top:48%;width:48%;height:28%;z-index:4}
+.wardrobe-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.wardrobe-grid>div{display:flex;flex-direction:column;gap:4px;align-items:center;border:1px solid #80634a;border-radius:8px;background:#34291f;padding:6px;text-align:center}.wardrobe-grid>div>span{width:40px;height:40px}.wardrobe-grid>div small{font-size:.65rem;color:#e6d5b7}
+.postcard-image{width:100%;display:block}.postcard-art{display:block;width:100%;height:auto;border:2px solid #c4a178;border-radius:3px;margin-bottom:8px}.journal-row .postcard-art{max-width:210px}
+.field textarea{width:100%;min-height:68px;padding:9px;background:#2c251e;color:#f8e7cc;border:1px solid #846546;border-radius:8px;font:inherit;resize:vertical}
+.play-toy[class*="toy-"]{animation:toy-bob 2.5s ease-in-out both}.play-toy.toy-skate,.play-toy.toy-train,.play-toy.toy-beetle{animation:roll-across 2.5s ease-in-out both}.play-toy.toy-fly,.play-toy.toy-ribbon{animation:toy-fly 2.5s ease-in-out both}.play-toy.toy-kaleido,.play-toy.toy-planet{animation:toy-spin 2.5s ease-in-out both}.play-toy.toy-stack,.play-toy.toy-piano,.play-toy.toy-puzzle{animation:toy-tap 2.5s steps(6,end) both}.play-toy.toy-bubble{animation:toy-fly 2.5s ease-in-out both}.play-toy .sprite-wrapper{display:block;width:100%;height:100%}
+@keyframes toy-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px) rotate(-12deg)}}@keyframes toy-fly{0%{transform:translateX(-110%) translateY(-5px)}40%{transform:translateX(160%) translateY(-85px) rotate(12deg)}75%{transform:translateX(-70%) translateY(-45px) rotate(-18deg)}100%{transform:none}}@keyframes toy-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes toy-tap{0%,100%{transform:none}25%,65%{transform:rotate(-12deg) scale(.92)}45%,85%{transform:rotate(8deg) scale(1.05)}}
+
+.unpack-prop{position:absolute;width:13%;left:57%;bottom:23%;animation:unpack 2.1s steps(7,end) both;filter:drop-shadow(1px 2px 0 #30201990)}@keyframes unpack{0%{opacity:0;transform:translateY(8px) scale(.6)}25%{opacity:1;transform:translateY(-7px) rotate(-12deg)}60%{transform:translateY(0) rotate(10deg)}85%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(0)}}
+.scene[data-awaiting-unpack="yes"]:after{content:"A little travel bag is waiting for morning";position:absolute;bottom:14%;left:12%;right:12%;text-align:center;font-size:.68rem;color:#e7cda7;pointer-events:none}
