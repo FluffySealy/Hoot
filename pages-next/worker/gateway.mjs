@@ -1,6 +1,6 @@
 // Standalone gateway for the existing game core. No Site bearer or real save.
 const OWNER='hoot-owner';
-export const AUTHORIZED_ART_RELEASE=Object.freeze({"plush-collection-m4.webp":"e4beabaa7e73b6683d4d747bf1538867d25e0e705d9b66b6467a05828d977a6e","seasonal-wear-m4.webp":"4a50fec4211ef5949ca006cfd1ba55c72e956d64c79680667c2ccf564c837a7b"});
+export const AUTHORIZED_ART_RELEASE=Object.freeze({"plush-collection-m4.webp":"e4beabaa7e73b6683d4d747bf1538867d25e0e705d9b66b6467a05828d977a6e","seasonal-wear-m4.webp":"4a50fec4211ef5949ca006cfd1ba55c72e956d64c79680667c2ccf564c837a7b","sleeping-plushies-m4.webp":"db22ee901f8f10827aeb7c4408795f1cd698d857b3479538610cfe30c7dfe0ab"});
 const PAIR_TTL=60_000, CHALLENGE_TTL=60_000, SESSION_TTL=15*60_000;
 const DEVICE_TTL=365*24*60*60_000, INACTIVE_TTL=90*24*60*60_000;
 const TOKEN=/^[a-f0-9]{64}$/;

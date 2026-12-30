@@ -40,7 +40,7 @@ async function update(db,owner,fn,now=Date.now()){
  throw Error('Save changed on another device. Please retry.');
 }
 function applyAction(s,act,now){
- if(!keys(act,['kind','id','item','action','name','skill','passenger','setting','value','tab','collection','journal','event_id','route','perk'])||!ID.test(act.id||''))throw Error('Invalid action.');
+ if(!keys(act,['kind','id','item','action','name','skill','passenger','setting','value','tab','collection','journal','event_id','route','perk','pin_kind','pin_id'])||!ID.test(act.id||''))throw Error('Invalid action.');
  const receipt=s.actionReceipts.find(x=>x.id===act.id);if(receipt){if(receipt.kind!==act.kind)throw Error('Action ID is already used.');return receipt.result;}
  let r;
  switch(act.kind){
@@ -54,6 +54,7 @@ function applyAction(s,act,now){
  case 'setting':if(!['motion','haptics'].includes(act.setting)||typeof act.value!=='boolean')throw Error('Invalid setting.');s.settings[act.setting]=act.value;r=true;break;
  case 'tab':if(!['Hoot','Adventures','Collection','Journal'].includes(act.tab))throw Error('Invalid tab.');s.lastTab=act.tab;r=true;break;
  case 'collection':if(!['Owned','All designs','Badges'].includes(act.collection))throw Error('Invalid collection.');s.lastCollection=act.collection;r=true;break;
+ case 'pin':if(!['item','badge'].includes(act.pin_kind)||typeof act.pin_id!=='string')throw Error('Invalid pin.');r=Sim.togglePin(s,act.pin_kind,act.pin_id);break;
  case 'delete_journal':if(typeof act.journal!=='string')throw Error('Invalid journal ID.');s.journal=s.journal.filter(e=>e.id!==act.journal);r=true;break;
  case 'chat_switch':if(typeof act.value!=='boolean')throw Error('Invalid chat setting.');s.chatEnabled=act.value;r=true;break;
  case 'undo_reward':{const event=s.chatEvents.find(e=>e.id===act.event_id);if(!event||event.undone){r=false;break;}event.undone=true;s.totalXP=Math.max(0,s.totalXP-event.xp);if(event.practice&&Sim.SKILLS.includes(event.practice))s.skills[event.practice]=Math.max(1,s.skills[event.practice]-1);s.interests[event.interest]=Math.max(1,s.interests[event.interest]-event.interestDelta);if(event.type==='sincere_praise'){s.happiness=Math.max(0,s.happiness-event.happyDelta);s.affection=Math.max(0,s.affection-event.affectionDelta);}s.journal=s.journal.filter(e=>e.rewardEvent!==event.id);r=true;break;}

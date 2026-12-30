@@ -137,3 +137,10 @@ test('explicit coding milestone awards one skill point and coding badge once, wi
  const p=await h.pair();await h.browser('/api/action','POST',{kind:'undo_reward',id:'correction-004',event_id:request.event_id},p.token);
  assert.equal(state().skills.Power,1);
 });
+test('pin changes are owner-authenticated, idempotent, and do not fabricate pet preferences',async()=>{
+ const h=harness();await h.activate();const a=await h.pair();const b=await h.pair();const copy=JSON.parse(h.d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);const item=copy.inventory.find(i=>i.itemId==='toast-the-pigeon-original');
+ const action={kind:'pin',id:'pin-007777',pin_kind:'item',pin_id:item.instanceId};
+ assert.equal((await h.browser('/api/action','POST',action,a.token)).status,200);assert.equal((await h.browser('/api/action','POST',action,a.token)).status,200);
+ const s=(await(await h.browser('/api/save','GET',undefined,b.token)).json()).state;
+ assert.deepEqual(s.pinnedItems,[item.instanceId]);assert.deepEqual(s.inventory.find(i=>i.instanceId===item.instanceId).days,item.days);assert.equal(s.totalXP,copy.totalXP);
+});
