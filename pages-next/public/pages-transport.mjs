@@ -5,9 +5,9 @@ const proofMessage=(id,challenge)=>new TextEncoder().encode('hoot-device-refresh
 const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');
 export function createPagesTransport(apiOrigin,{fetcher=fetch,location=globalThis.location,history=globalThis.history,deviceStore=openDeviceStore,clock=Date.now}={}){
  const origin=new URL(apiOrigin);if(origin.protocol!=='https:'||origin.origin!==apiOrigin)throw Error('Invalid backend origin.');
- let session=null,until=0,refreshing=null,storePromise;const urls=new Map();
+ let session=null,until=0,refreshing=null,storePromise,generation=0;const urls=new Map();
  const store=()=>storePromise||=(Promise.resolve().then(deviceStore));
- function reset(){session=null;until=0;for(const url of urls.values())URL.revokeObjectURL(url);urls.clear();}
+ function reset(){generation++;session=null;until=0;for(const url of urls.values())URL.revokeObjectURL(url);urls.clear();}
  async function installSession(v){
   if(!TOKEN.test(v.token||'')||!TOKEN.test(v.deviceId||'')||!Number.isFinite(v.expiresAt)||v.expiresAt<=clock())throw Error('Invalid session.');
   session=v.token;until=v.expiresAt;
@@ -23,11 +23,11 @@ export function createPagesTransport(apiOrigin,{fetcher=fetch,location=globalThi
   if(!res.ok)throw Error('Pairing expired or unavailable.');
   const v=await res.json();await installSession(v);
   // No access token, pairing code or exportable private secret persisted.
-  try{await(await store()).set({id:v.deviceId,key:keys.privateKey,expiresAt:v.deviceExpiresAt})}catch(e){reset();throw Error('Browser could not save a device credential. Pairing on this browser is not available.')}
+  try{await(await store()).set({id:v.deviceId,key:keys.privateKey,expiresAt:v.deviceExpiresAt})}catch(e){try{await jsonPost('/api/pages/logout',{}, {'X-Hoot-Session':session})}catch{}reset();throw Error('Browser could not save a device credential. Pairing on this browser is not available.')}
  }
  async function refresh(){
   if(refreshing)return refreshing;
-  refreshing=(async()=>{
+  const epoch=generation;refreshing=(async()=>{
    const d=await(await store()).get();
    if(!d||!TOKEN.test(d.id||'')||!d.key||d.key.extractable||d.expiresAt<=clock())throw Error('Pair this device once from your private Hoot Home.');
    const challengeRes=await jsonPost('/api/pages/challenge',{deviceId:d.id});
@@ -38,7 +38,7 @@ export function createPagesTransport(apiOrigin,{fetcher=fetch,location=globalThi
    const r=await jsonPost('/api/pages/refresh',{deviceId:d.id,challenge:c.challenge,signature});
    if(!r.ok)throw Error('Device refresh failed. Reconnect or pair again.');
    const v=await r.json();if(v.deviceId!==d.id)throw Error('Device response mismatch.');
-   await installSession(v);
+   if(epoch!==generation)throw Error('Connection changed.');await installSession(v);
   })().finally(()=>{refreshing=null});
   return refreshing;
  }
@@ -53,12 +53,12 @@ export function createPagesTransport(apiOrigin,{fetcher=fetch,location=globalThi
   return r;
  }
  async function asset(name){
-  await ensureSession();if(!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,100}$/.test(name))throw Error('Invalid asset name.');
+  await ensureSession();const epoch=generation;if(!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,100}$/.test(name))throw Error('Invalid asset name.');
   if(urls.has(name))return urls.get(name);
   const send=()=>fetcher(apiOrigin+'/assets/'+encodeURIComponent(name),{headers:{'X-Hoot-Session':session},credentials:'omit',cache:'no-store',redirect:'error'});
   let r=await send();if(r.status===401){session=null;until=0;await ensureSession();r=await send()}
   if(!r.ok||!['image/png','image/webp','image/jpeg','image/gif'].includes(r.headers.get('content-type')))throw Error('Protected asset unavailable.');
-  const blob=await r.blob();if(!session)throw Error('Session changed.');
+  const blob=await r.blob();if(!session||epoch!==generation)throw Error('Session changed.');
   const url=URL.createObjectURL(blob);urls.set(name,url);return url;
  }
  async function logout(){
@@ -69,5 +69,5 @@ export function createPagesTransport(apiOrigin,{fetcher=fetch,location=globalThi
   reset();await(await store()).clear();
  }
  async function forgetLocal(){reset();await(await store()).clear()} // Not a server revocation!
- return {exchange,reconnect,request,asset,logout,forgetLocal,isConnected:()=>Boolean(session&&clock()<until)};
+ return {exchange,reconnect,request,asset,logout,forgetLocal,disconnect:reset,isConnected:()=>Boolean(session&&clock()<until)};
 }

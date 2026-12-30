@@ -1,0 +1,478 @@
+// Hoot authenticated API – generated from reviewed code-only sources. No runtime secrets or assets.
+const Sim=(()=>{
+const SAVE_VERSION = 1;
+const TIMEZONE = 'Europe/London';
+const ITEMS = Object.freeze({
+  apple: {name:'Apple',kind:'fruit',rarity:'Common',icon:'🍎',xp:10,energy:0,happy:0,description:'A crisp little orchard apple.'},
+  banana:{name:'Banana',kind:'fruit',rarity:'Common',icon:'🍌',xp:5,energy:8,happy:0,description:'A sweet energy boost.'},
+  strawberry:{name:'Strawberry',kind:'fruit',rarity:'Common',icon:'🍓',xp:8,energy:0,happy:3,description:'A little burst of joy.'},
+  'bell-ball':{name:'Bell Ball',kind:'toy',rarity:'Common',icon:'🟡',description:'Roll it and listen to the gentle jingle.'},
+  'toast-the-pigeon-original':{name:'Toast the Pigeon',kind:'plushie',rarity:'Common',icon:'🕊️',description:'Iridescent neck, soft wings. Hoot’s first companion.'},
+  'pip-the-robin-original':{name:'Pip · Original',kind:'plushie',rarity:'Common',icon:'🐦',description:'Red bib and soft brushed cotton.'},
+  'pip-the-robin-bedtime':{name:'Pip · Bedtime',kind:'plushie',rarity:'Uncommon',icon:'🐦',description:'A little robin in a powder-blue sleep cap.'},
+  'pip-the-robin-patchwork':{name:'Pip · Patchwork',kind:'plushie',rarity:'Rare',icon:'🐦',description:'Mismatched corduroy and a red bib.'},
+  'fern-wizard-hat':{name:'Fern Wizard Hat',kind:'hat',rarity:'Common',icon:'🧙',color:'#769665',description:'Sage green, with a dangling charm.'},
+  'blackberry-wizard-hat':{name:'Blackberry Wizard Hat',kind:'hat',rarity:'Uncommon',icon:'🧙',color:'#725286',description:'Plum with lilac trim.'},
+  'marigold-wizard-hat':{name:'Marigold Wizard Hat',kind:'hat',rarity:'Rare',icon:'🧙',color:'#d3a344',description:'Saffron with floral stitching.'}
+});
+const FRUIT=['apple','banana','strawberry'];
+const ROUTE_POOL=['pip-the-robin-original','pip-the-robin-bedtime','pip-the-robin-patchwork','fern-wizard-hat','blackberry-wizard-hat','marigold-wizard-hat'];
+const SKILLS=['Run','Fly','Power','Stamina'];
+const BADGES=[
+  ['first-flight','First Flight','🪽','Complete your first adventure.'],
+  ['home-before-tea','Home Before Tea','🫖','Recall Hoot before his trip ends.'],
+  ['berries','Pocket Full of Berries','🍓','Find ten fruit on adventures.'],
+  ['soft-spot','Soft Spot','🧸','Choose a plushie to sleep beside.'],
+  ['flock','Flock Together','🐦','Collect five different bird plushies.'],
+  ['four-seasons','Four Seasons','🍂','Visit all four seasonal routes. Later update.'],
+  ['hello-world','Hello World','💻','Finish a coding project. Chat sync not enabled.'],
+  ['one-year','One Year Together','🕯️','Spend one year together.']
+];
+const clamp=(v,lo=0,hi=100)=>Math.max(lo,Math.min(hi,v));
+const iso=n=>new Date(n).toISOString();
+function londonParts(now){
+  const vals=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:TIMEZONE,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now).map(p=>[p.type,p.value]));
+  return {date:vals.year+'-'+vals.month+'-'+vals.day,minute:Number(vals.hour)*60+Number(vals.minute),month:Number(vals.month)};
+}
+function asleep(s,now){const m=londonParts(now).minute;return !s.trip&&(m>=1350||m<420)&&!(s.awakeUntil&&now<s.awakeUntil);}
+// V2 curve: later levels require an increasingly meaningful amount of XP.
+// The first two boundaries remain unchanged, and the original save's already
+// earned levels/areas are retained. No synthetic XP is added by migration.
+const AREA_LEVELS=Object.freeze({attic:1,garden:5,greenhouse:10,troopers:15});
+function levelCost(level){return 100+20*(level-1)+5*(level-1)*(level-2)}
+function xpAtLevel(level){let sum=0;for(let l=1;l<level;l++)sum+=levelCost(l);return sum}
+function levelInfo(total,floor=1){
+ let level=1,remaining=Math.max(0,total),next=levelCost(1);
+ while(remaining>=next&&level<10000){remaining-=next;level++;next=levelCost(level)}
+ if(floor>level){level=Math.min(10000,floor);remaining=Math.max(0,total-xpAtLevel(level));next=levelCost(level)}
+ return {level,xp:remaining,next,perkPoints:level-1};
+}
+function legacyLevel(total){let level=1,remaining=Math.max(0,total),next=100;while(remaining>=next&&level<10000){remaining-=next;level++;next+=20}return level}
+function profileLevel(s){return levelInfo(s.totalXP,s.earnedLevelFloor||1)}
+function syncProgression(s){
+ let changed=false;
+ if(s.progressionVersion!==2){
+  const old=legacyLevel(s.totalXP);
+  s.progressionVersion=2;s.earnedLevelFloor=old;
+  s.unlockedAreas=['attic',...(old>=2?['garden']:[]),...(old>=4?['greenhouse']:[])];changed=true;
+ }
+ if(!Array.isArray(s.unlockedAreas)){s.unlockedAreas=['attic'];changed=true}
+ const level=profileLevel(s).level;
+ for(const [id,required] of Object.entries(AREA_LEVELS))if(level>=required&&!s.unlockedAreas.includes(id)){s.unlockedAreas.push(id);changed=true}
+ return changed;
+}
+function initial(now=Date.now()){
+  const s={version:1,progressionVersion:2,earnedLevelFloor:1,unlockedAreas:['attic'],createdAt:now,totalXP:0,energy:76,happiness:80,affection:0,fullness:60,curiosity:50,luck:10,bond:0,skills:Object.fromEntries(SKILLS.map(k=>[k,1])),
+    interests:{Intelligence:1,Creativity:1,Wisdom:1,Focus:1,Exploration:1,Empathy:1},inventory:[],nextId:1,equipped:null,companion:null,shelfCompanion:null,bedCompanion:null,bedNights:{},trip:null,completedTrips:[],badges:{},journal:[],awakeUntil:0,petDay:'',petCount:0,fruitFinds:0,settings:{motion:true,haptics:false},lastTab:'Hoot',lastCollection:'Owned'};
+  for(const item of ['apple','bell-ball','toast-the-pigeon-original'])addItem(s,item,now);
+  journal(s,'home','A little attic to call home','Hoot has moved in. Apple, Bell Ball and Toast are waiting in the bag.',now);
+  return s;
+}
+function journal(s,type,title,body,now){s.journal.unshift({id:'journal-'+s.nextId++,type,title,body,at:iso(now)});}
+function badge(s,id,now){if(!s.badges[id])s.badges[id]=iso(now)}
+function addItem(s,item,now){const i={instanceId:'item-'+s.nextId++,itemId:item,receivedAt:iso(now),nickname:'',days:{play:[],bed:[],trip:[]}};s.inventory.push(i);return i;}
+const itemById=(s,id)=>s.inventory.find(i=>i.instanceId===id);
+function noteDay(i,kind,now){const day=londonParts(now).date;if(!i.days[kind].includes(day))i.days[kind].push(day);}
+function xp(s,n){s.totalXP+=n;return n}
+function pet(s,now){if(s.trip)return 0;if(asleep(s,now))s.awakeUntil=now+300000;else if(londonParts(now).minute>=1350||londonParts(now).minute<420)s.awakeUntil=now+300000;const day=londonParts(now).date;if(s.petDay!==day){s.petDay=day;s.petCount=0;}const reward=s.petCount<4?2:s.petCount<8?1:0;s.petCount++;s.affection=clamp(s.affection+1);s.bond++;s.energy=clamp(s.energy+1);s.happiness=clamp(s.happiness+1);return xp(s,reward);}
+function poke(s,now){if(s.trip)return false;if(asleep(s,now)){s.awakeUntil=now+300000;return true}return false;}
+function useItem(s,instanceId,action,now){const i=itemById(s,instanceId),it=i&&ITEMS[i.itemId];if(!it||s.trip)return {ok:false,reason:'Hoot is away or the item is missing.'};if(asleep(s,now)&&action!=='bed')return {ok:false,reason:'Hoot is asleep. A gentle poke wakes him.'};
+ if(action==='feed'&&it.kind==='fruit'){s.inventory=s.inventory.filter(x=>x.instanceId!==instanceId);s.fullness=clamp(s.fullness+10);s.energy=clamp(s.energy+it.energy);s.happiness=clamp(s.happiness+it.happy);xp(s,it.xp);journal(s,'play','A little snack',it.name+' earned '+it.xp+' XP.',now);return {ok:true,xp:it.xp};}
+ if(action==='wear'&&it.kind==='hat'){s.equipped=s.equipped===instanceId?null:instanceId;noteDay(i,'play',now);return {ok:true,xp:0}}
+ if(action==='give'&&it.kind==='plushie'){s.companion=instanceId;if(s.shelfCompanion===instanceId)s.shelfCompanion=null;noteDay(i,'play',now);s.happiness=clamp(s.happiness+3);return {ok:true,xp:0};}
+ if(action==='shelf'&&it.kind==='plushie'){if(s.companion===instanceId)s.companion=null;s.shelfCompanion=instanceId;return {ok:true,xp:0};}
+ if(action==='bed'&&it.kind==='plushie'){s.bedCompanion=instanceId;return {ok:true,xp:0};}
+ if(action==='play'&&(it.kind==='toy'||it.kind==='plushie')){noteDay(i,'play',now);s.happiness=clamp(s.happiness+2);s.curiosity=clamp(s.curiosity+1);return {ok:true,xp:0};}
+ return {ok:false,reason:'That action does not fit this item.'};}
+function rename(s,id,name){const i=itemById(s,id);if(i)i.nickname=String(name).trim().slice(0,36);}
+function pick(arr,rng){return arr[Math.min(arr.length-1,Math.max(0,Math.floor(rng()*arr.length)))];}
+function roll(pool,rarity,s,rng){const tier=pool.filter(id=>ITEMS[id].rarity===rarity);const unowned=tier.filter(id=>!s.inventory.some(i=>i.itemId===id));return pick(unowned.length?unowned:tier,rng)}
+function startTrip(s,now,skill='Run',passenger=null,rng=Math.random){if(s.trip||!SKILLS.includes(skill))return false;if(passenger&&ITEMS[itemById(s,passenger)?.itemId]?.kind!=='plushie')return false;
+ const fruit=pick(FRUIT,rng),standard=roll(ROUTE_POOL,rng()<.75?'Common':'Uncommon',s,rng);
+ // Lock both outcomes at departure. Prefer a different design for the final roll.
+ const provisional={inventory:[...s.inventory,{itemId:standard}]};const final=roll(ROUTE_POOL,rng()<.05?'Rare':rng()<.75?'Common':'Uncommon',provisional,rng);
+ s.trip={id:'trip-'+s.nextId++,route:'Garden Gate',start:now,end:now+300000,ruleVersion:1,skill,passenger,fruit,standard,final};return true;}
+function tripPreview(t,now){if(!t)return null;const elapsed=clamp(now-t.start,0,300000),full=elapsed>=300000;return {elapsed,progress:elapsed/300000,full,xp:full?10:Math.floor(7.5*elapsed/300000),fruit:elapsed>=75000?t.fruit:null,standard:elapsed>=180000?t.standard:null,final:full?t.final:null,practice:full?t.skill:null};}
+function settleTrip(s,now){const t=s.trip;if(!t)return null;if(s.completedTrips.includes(t.id)){s.trip=null;return null}const p=tripPreview(t,now);s.completedTrips.push(t.id);s.trip=null;xp(s,p.xp);const names=[];
+ for(const id of [p.fruit,p.standard,p.final].filter(Boolean)){addItem(s,id,now);names.push(ITEMS[id].name);}
+ if(p.fruit){s.fruitFinds++;if(s.fruitFinds>=10)badge(s,'berries',now)}
+ if(p.full){s.skills[t.skill]++;badge(s,'first-flight',now);if(t.passenger){const i=itemById(s,t.passenger);if(i)noteDay(i,'trip',now)}}else badge(s,'home-before-tea',now);
+ if(t.passenger&&itemById(s,t.passenger))s.companion=t.passenger;
+ if(new Set(s.inventory.filter(i=>ITEMS[i.itemId]?.kind==='plushie').map(i=>i.itemId)).size>=5)badge(s,'flock',now);
+ journal(s,'trip',p.full?'Garden Gate · Home again':'Home before tea',p.xp+' XP'+(names.length?' · '+names.join(', '):' · no finds yet')+(p.practice?' · '+p.practice+' practice +1':''),now);return p;}
+function reconcile(s,now){let changed=syncProgression(s),result=null;if(s.trip&&now>=s.trip.end){result=settleTrip(s,now);changed=true;}
+ const parts=londonParts(now);if(!s.trip&&asleep(s,now)&&s.bedCompanion){const i=itemById(s,s.bedCompanion);const date=parts.minute<420?londonParts(now-12*3600000).date:parts.date;if(i&&!i.days.bed.includes(date)){i.days.bed.push(date);badge(s,'soft-spot',now);changed=true;}}
+ if(now-s.createdAt>=365*86400000&&!s.badges['one-year']){badge(s,'one-year',now);changed=true}if(syncProgression(s))changed=true;return {changed,result};}
+function favourite(s,kind){const scored=s.inventory.filter(i=>ITEMS[i.itemId]?.kind===kind).map(i=>({i,count:new Set([...i.days.play,...i.days.bed,...i.days.trip].sort().slice(-30)).size})).filter(o=>o.count>=3).sort((a,b)=>b.count-a.count||a.i.receivedAt.localeCompare(b.i.receivedAt));return scored[0]?.i||null;}
+function validateSave(s){if(!s||s.version!==SAVE_VERSION||!Number.isFinite(s.createdAt)||!Number.isSafeInteger(s.totalXP)||s.totalXP<0||!Number.isSafeInteger(s.nextId)||s.nextId<1||!Array.isArray(s.inventory)||!Array.isArray(s.journal)||!Array.isArray(s.completedTrips)||!s.badges||!s.skills||!s.interests||!s.settings)throw new Error('Unsupported or damaged Hoot save');if(s.progressionVersion!==undefined&&(s.progressionVersion!==2||!Number.isSafeInteger(s.earnedLevelFloor)||s.earnedLevelFloor<1||s.earnedLevelFloor>10000||!Array.isArray(s.unlockedAreas)||s.unlockedAreas.some(x=>!Object.hasOwn(AREA_LEVELS,x))||new Set(s.unlockedAreas).size!==s.unlockedAreas.length))throw Error('Invalid progression metadata');const ids=new Set();for(const i of s.inventory){if(!i||typeof i.instanceId!=='string'||ids.has(i.instanceId)||typeof i.itemId!=='string'||typeof i.receivedAt!=='string'||!i.days||!['play','bed','trip'].every(k=>Array.isArray(i.days[k])))throw new Error('Invalid item instance');ids.add(i.instanceId)}for(const k of SKILLS)if(!Number.isSafeInteger(s.skills[k])||s.skills[k]<1)throw new Error('Invalid skill');for(const k of ['energy','happiness','affection','fullness','curiosity','luck','bond'])if(!Number.isFinite(s[k])||s[k]<0)throw new Error('Invalid stat');if(s.trip&&(!Number.isFinite(s.trip.start)||s.trip.end!==s.trip.start+300000||s.trip.ruleVersion!==1||!SKILLS.includes(s.trip.skill)||!FRUIT.includes(s.trip.fruit)||!ROUTE_POOL.includes(s.trip.standard)||!ROUTE_POOL.includes(s.trip.final)))throw new Error('Invalid trip');return s;}
+
+return Object.freeze({SAVE_VERSION,TIMEZONE,ITEMS,FRUIT,SKILLS,BADGES,londonParts,asleep,AREA_LEVELS,levelCost,xpAtLevel,levelInfo,profileLevel,syncProgression,initial,pet,poke,useItem,rename,startTrip,tripPreview,settleTrip,reconcile,favourite,validateSave});
+})();
+const Core=(()=>{
+
+const AWARDS=Object.freeze({
+ question_resolved:{xp:5,interest:'Intelligence'},brainstorm:{xp:15,interest:'Creativity'},difficult_bug_fixed:{xp:40,interest:'Focus'},story_completed:{xp:50,interest:'Creativity'},research_finished:{xp:60,interest:'Exploration'},substantial_feature:{xp:150,interest:'Focus'},major_project:{xp:500,interest:'Intelligence'},sincere_praise:{xp:10,interest:'Empathy'}
+});
+const ID=/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,79}$/;
+const JSON_HEADERS={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
+const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:JSON_HEADERS});
+const error=(message,status=400)=>json({error:message},status);
+const parse=async request=>{const length=Number(request.headers.get('content-length')||0);if(length>1000000)throw new Error('Request is too large.');const raw=await request.text();if(raw.length>1000000)throw new Error('Request is too large.');return JSON.parse(raw);};
+const keys=(value,names)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(k=>names.includes(k));
+function enrich(s){s.chatEnabled=Boolean(s.chatEnabled);s.chatEvents=Array.isArray(s.chatEvents)?s.chatEvents:[];s.actionReceipts=Array.isArray(s.actionReceipts)?s.actionReceipts:[];return s;}
+function validatedImport(s,time){
+ Sim.validateSave(s);if(s.createdAt>time+300000||s.createdAt<0||s.totalXP>10000000||s.inventory.length>3000||s.journal.length>3000||s.completedTrips.length>10000)throw Error('Save exceeds import limits.');
+ // The old local version had no real chat events. Never import synthetic, enabled or forged chat rewards.
+ for(const k of ['Intelligence','Creativity','Wisdom','Focus','Exploration','Empathy'])if(!Number.isSafeInteger(s.interests[k])||s.interests[k]<1||s.interests[k]>1000000)throw Error('Invalid interest.');
+ const allowed=Object.keys(Sim.initial(time)).concat(['shelfCompanion']);const fresh={};for(const k of allowed)if(Object.hasOwn(s,k))fresh[k]=s[k];
+ for(const i of fresh.inventory){if(typeof i.nickname!=='string'||i.nickname.length>36||!Number.isFinite(Date.parse(i.receivedAt)))throw Error('Invalid inventory metadata.');}
+ for(const e of fresh.journal){if(!e||typeof e.id!=='string'||typeof e.title!=='string'||typeof e.body!=='string'||!Number.isFinite(Date.parse(e.at))||e.type==='chat_reward')throw Error('Invalid local journal.');}
+ fresh.chatEnabled=false;fresh.chatEvents=[];fresh.actionReceipts=[];
+ if(fresh.trip){if(fresh.trip.start>time+300000)throw Error('Trip begins in the future.');if(fresh.trip.start>time){const delta=fresh.trip.start-time;fresh.trip.start-=delta;fresh.trip.end-=delta;}}
+ return enrich(Sim.validateSave(fresh));
+}
+async function row(db,owner){return db.prepare('SELECT revision,state_json,updated_at FROM home_saves WHERE owner_id=?1').bind(owner).first();}
+const resultState=(r,s,now)=>({exists:true,revision:r.revision,state:s,serverTime:now});
+async function initialize(db,owner,local,now){
+ const s=local?validatedImport(local,now):enrich(Sim.initial(now));Sim.reconcile(s,now);
+ const r=await db.prepare('INSERT OR IGNORE INTO home_saves(owner_id,revision,state_json,updated_at) VALUES(?1,1,?2,?3)').bind(owner,JSON.stringify(s),now).run();
+ const current=await row(db,owner);
+ return {...resultState(current,enrich(JSON.parse(current.state_json)),now),created:r.meta.changes===1};
+}
+async function update(db,owner,fn,now=Date.now()){
+ for(let attempt=0;attempt<8;attempt++){
+  const old=await row(db,owner);if(!old)return {exists:false,serverTime:now};
+  const s=enrich(Sim.validateSave(JSON.parse(old.state_json)));const rec=Sim.reconcile(s,now);const before=JSON.stringify(s);const result=fn(s);Sim.syncProgression(s);const text=JSON.stringify(s);if(text.length>900000)throw Error('Save is too large. Export it and contact Hoot before proceeding.');
+  if(text===before&&!rec.changed)return {...resultState(old,s,now),result,returned:rec.result};
+  const cas=await db.prepare('UPDATE home_saves SET revision=revision+1,state_json=?1,updated_at=?2 WHERE owner_id=?3 AND revision=?4').bind(text,now,owner,old.revision).run();
+  if(cas.meta.changes===1)return {...resultState({revision:old.revision+1},s,now),result,returned:rec.result};
+ }
+ throw Error('Save changed on another device. Please retry.');
+}
+function applyAction(s,act,now){
+ if(!keys(act,['kind','id','item','action','name','skill','passenger','setting','value','tab','collection','journal','event_id'])||!ID.test(act.id||''))throw Error('Invalid action.');
+ const receipt=s.actionReceipts.find(x=>x.id===act.id);if(receipt){if(receipt.kind!==act.kind)throw Error('Action ID is already used.');return receipt.result;}
+ let r;
+ switch(act.kind){
+ case 'pet':r=Sim.pet(s,now);break;
+ case 'poke':r=Sim.poke(s,now);break;
+ case 'use':if(typeof act.item!=='string'||!['feed','wear','give','shelf','bed','play'].includes(act.action))throw Error('Invalid item action.');r=Sim.useItem(s,act.item,act.action,now);break;
+ case 'rename':if(typeof act.item!=='string'||typeof act.name!=='string'||act.name.length>36)throw Error('Invalid nickname.');Sim.rename(s,act.item,act.name);r=true;break;
+ case 'depart':if(!Sim.SKILLS.includes(act.skill)||(act.passenger!==null&&typeof act.passenger!=='string'))throw Error('Invalid trip.');r=Sim.startTrip(s,now,act.skill,act.passenger);break;
+ case 'recall':r=Sim.settleTrip(s,now);break;
+ case 'setting':if(!['motion','haptics'].includes(act.setting)||typeof act.value!=='boolean')throw Error('Invalid setting.');s.settings[act.setting]=act.value;r=true;break;
+ case 'tab':if(!['Hoot','Adventures','Collection','Journal'].includes(act.tab))throw Error('Invalid tab.');s.lastTab=act.tab;r=true;break;
+ case 'collection':if(!['Owned','All designs','Badges'].includes(act.collection))throw Error('Invalid collection.');s.lastCollection=act.collection;r=true;break;
+ case 'delete_journal':if(typeof act.journal!=='string')throw Error('Invalid journal ID.');s.journal=s.journal.filter(e=>e.id!==act.journal);r=true;break;
+ case 'chat_switch':if(typeof act.value!=='boolean')throw Error('Invalid chat setting.');s.chatEnabled=act.value;r=true;break;
+ case 'undo_reward':{const event=s.chatEvents.find(e=>e.id===act.event_id);if(!event||event.undone){r=false;break;}event.undone=true;s.totalXP=Math.max(0,s.totalXP-event.xp);s.interests[event.interest]=Math.max(1,s.interests[event.interest]-event.interestDelta);if(event.type==='sincere_praise'){s.happiness=Math.max(0,s.happiness-event.happyDelta);s.affection=Math.max(0,s.affection-event.affectionDelta);}s.journal=s.journal.filter(e=>e.rewardEvent!==event.id);r=true;break;}
+ default:throw Error('Unknown action.');
+ }
+ s.actionReceipts.push({id:act.id,kind:act.kind,result:r??null});if(s.actionReceipts.length>200)s.actionReceipts.splice(0,s.actionReceipts.length-200);return r??null;
+}
+function reward(s,args,now){
+ if(!keys(args,['event_id','event_type','milestone_id'])||!ID.test(args.event_id||'')||!Object.hasOwn(AWARDS,args.event_type)||!ID.test(args.milestone_id||''))throw Error('Invalid reward event. Use opaque stable IDs and a fixed type.');
+ if(!s.chatEnabled)return {accepted:false,disabled:true,xp:0};
+ const existing=s.chatEvents.find(x=>x.id===args.event_id);if(existing){if(existing.type!==args.event_type||existing.milestone!==args.milestone_id)throw Error('Event ID was already used for a different reward.');return {accepted:false,duplicate:true,xp:0};}
+ if(s.chatEvents.length>=5000)throw Error('Reward history is full. Export before adding more.');
+ const rule=AWARDS[args.event_type];const previous=s.chatEvents.filter(x=>x.milestone===args.milestone_id&&!x.undone).reduce((sum,e)=>sum+e.xp,0);
+ const gain=Math.max(0,rule.xp-previous);if(!gain)return {accepted:false,duplicateMilestone:true,xp:0};
+ const interest=rule.interest;const interestDelta=previous===0?1:0;
+ const oldHappy=s.happiness,oldAffection=s.affection;if(args.event_type==='sincere_praise'){s.happiness=Math.min(100,s.happiness+3);s.affection=Math.min(100,s.affection+2)}
+ s.totalXP+=gain;s.interests[interest]+=interestDelta;
+ s.chatEvents.push({id:args.event_id,milestone:args.milestone_id,type:args.event_type,xp:gain,interest,interestDelta,happyDelta:s.happiness-oldHappy,affectionDelta:s.affection-oldAffection,at:new Date(now).toISOString(),undone:false});
+ s.journal.unshift({id:'journal-'+s.nextId++,type:'chat_reward',title:args.event_type.replaceAll('_',' '),body:'+'+gain+' XP · conversation reward (no transcript saved).',at:new Date(now).toISOString(),rewardEvent:args.event_id});
+ return {accepted:true,xp:gain};
+}
+const toolDefinitions=[
+ {name:'get_hoot_weather_status',description:'Read the live Bristol city weather that Hoot’s private home is using. Returns only temperature, weather category, day/night, source, freshness and whether the configured OpenWeather provider responded; never an API key, user location or save data.',inputSchema:{type:'object',additionalProperties:false,properties:{}},annotations:{readOnlyHint:true}},
+ {name:'get_hoot_progress_status',description:'Read whether the owner has activated the real Hoot cloud save and explicitly enabled chat rewards. Returns level/XP and opt-in status only, not history, conversation text or personal information.',inputSchema:{type:'object',additionalProperties:false,properties:{}},annotations:{readOnlyHint:true}},
+ {name:'record_hoot_milestone',description:'After the owner explicitly enables chat rewards in Hoot’s private home, record one completed meaningful milestone or sincere praise during an actual conversation with the owner. No transcript, personal information, speculative rewards or test events. Use stable opaque event and milestone IDs; same milestone upgrades award only the difference. Do not call for routine followups. Check opt-in first.',inputSchema:{type:'object',additionalProperties:false,properties:{event_id:{type:'string',pattern:'^[a-zA-Z0-9][a-zA-Z0-9_-]{7,79}$'},milestone_id:{type:'string',pattern:'^[a-zA-Z0-9][a-zA-Z0-9_-]{7,79}$'},event_type:{type:'string',enum:Object.keys(AWARDS)}},required:['event_id','milestone_id','event_type']},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true}}
+];
+function progress(r){if(!r.exists)return {exists:false,chat_enabled:false};return {exists:true,chat_enabled:r.state.chatEnabled,level:Sim.profileLevel(r.state).level,total_xp:r.state.totalXP};}
+const rpc=(id,result)=>json({jsonrpc:'2.0',id,result});
+const rpcError=(id,message,code=-32602)=>json({jsonrpc:'2.0',id,error:{code,message}});
+const block=(v,isError=false)=>({content:[{type:'text',text:JSON.stringify(v)}],...(isError?{isError:true}:{})});
+// Weather is city-level only; no user/device location is sent. No API key
+// reaches the browser. A configured OpenWeather key takes precedence.
+function wmoKind(code){return code===0?'clear':code<=3?'cloud':code<=48?'fog':code>=95?'thunder':(code>=71&&code<=77||code===85||code===86)?'snow':'rain'}
+function openWeatherKind(code){return code===800?'clear':code>800?'cloud':code>=700?'fog':code>=600?'snow':code>=300?'rain':'thunder'}
+function makeWeatherReader(fetcher=fetch){
+ let last=null,pending=null;
+ return async function readWeather(env,time){
+  if(last&&time-last.checkedAt<15*60000)return {...last.value,available:true,stale:false};
+  if(pending)return pending;
+  pending=(async()=>{let primary=env.OPENWEATHER_API_KEY?'unavailable':'not_configured',value;
+   try{
+    if(env.OPENWEATHER_API_KEY){
+     try{
+      const url=new URL('https://api.openweathermap.org/data/2.5/weather');url.search=new URLSearchParams({lat:'51.4545',lon:'-2.5879',units:'metric',appid:env.OPENWEATHER_API_KEY});
+      const res=await fetcher(url,{signal:AbortSignal.timeout(7000)});
+      if(!res.ok){primary=res.status===401?'key_not_accepted':res.status===429?'rate_limited':'unavailable';throw Error('OpenWeather unavailable')}
+      const w=await res.json(),code=w.weather?.[0]?.id,icon=w.weather?.[0]?.icon;
+      if(!Number.isFinite(code)||!Number.isFinite(w.main?.temp)||!Number.isFinite(w.dt)||typeof icon!=='string')throw Error('Invalid weather');
+      primary='connected';value={kind:openWeatherKind(code),temp:w.main.temp,isDay:icon.endsWith('d'),source:'OpenWeather',at:w.dt*1000};
+     }catch{/* Keep the exact failure category, never expose the request URL or key. */}
+    }
+    if(!value){
+     const url='https://api.open-meteo.com/v1/forecast?latitude=51.4545&longitude=-2.5879&current=temperature_2m,is_day,weather_code&timezone=UTC';
+     const res=await fetcher(url,{signal:AbortSignal.timeout(7000)});if(!res.ok)throw Error('Weather unavailable');
+     const w=(await res.json()).current;if(!Number.isFinite(w?.weather_code)||!Number.isFinite(w?.temperature_2m)||![0,1].includes(w.is_day)||!Number.isFinite(Date.parse(w.time+'Z')))throw Error('Invalid weather');
+     value={kind:wmoKind(w.weather_code),temp:w.temperature_2m,isDay:w.is_day===1,source:'Open-Meteo',at:Date.parse(w.time+'Z')};
+    }
+    value.openweather=primary;last={value,checkedAt:time};return {...value,available:true,stale:false};
+   }catch{return last?{...last.value,openweather:primary,available:true,stale:true}:{available:false,openweather:primary}}finally{pending=null}
+  })();return pending;
+ };
+}
+function createWorker(assets={},clock=Date.now,fetcher=fetch){
+ const readWeather=makeWeatherReader(fetcher);
+ return {async fetch(request,env){
+  const url=new URL(request.url),owner=request.headers.get('oai-authenticated-user-id'),time=clock();
+  const path=url.pathname;
+  if(path==='/mcp'&&request.method==='POST'){
+   let m;try{m=await parse(request)}catch{return rpcError(null,'Invalid JSON',-32700)}
+   const id=m?.id??null;
+   if(m?.method==='server/discover')return rpc(id,{supportedVersions:['2026-07-28'],capabilities:{tools:{}}});
+   if(m?.method==='initialize')return rpc(id,{protocolVersion:m.params?.protocolVersion||'2026-07-28',serverInfo:{name:'hoot-home',version:'0.2.0'},capabilities:{tools:{}}});
+   if(m?.method==='notifications/initialized')return new Response(null,{status:204});
+   if(m?.method==='tools/list')return rpc(id,{tools:toolDefinitions});
+   if(m?.method==='tools/call'){if(!owner)return rpc(id,block({error:'Owner authentication required.'},true));if(!env.DB)return rpc(id,block({error:'Cloud save unavailable.'},true));try{
+    let r;const a=m.params?.arguments||{};if(m.params?.name==='get_hoot_weather_status'&&Object.keys(a).length===0)r=await readWeather(env,time);else if(m.params?.name==='get_hoot_progress_status'&&Object.keys(a).length===0)r=progress(await update(env.DB,owner,()=>null,time));else if(m.params?.name==='record_hoot_milestone'){const v=await update(env.DB,owner,s=>reward(s,a,time),time);r={...progress(v),...(v.result||{accepted:false,disabled:true,xp:0})};}else return rpcError(id,'Unknown tool or arguments.',-32601);return rpc(id,block(r));
+   }catch(e){return rpc(id,block({error:e.message},true))}}
+   return rpcError(id,'Unknown method.',-32601);
+  }
+  if(!owner)return error('Sign in to your private Hoot home.',401);
+  if(path==='/api/weather'&&request.method==='GET')return json(await readWeather(env,time));
+  if(path.startsWith('/api/')){
+   if(!env.DB)return error('Cloud save is temporarily unavailable.',503);
+   if(request.method==='POST'&&(request.headers.get('origin')!==url.origin||!request.headers.get('content-type')?.startsWith('application/json')))return error('Same-origin JSON requests only.',403);
+   try{
+    if(path==='/api/save'&&request.method==='GET')return json(await update(env.DB,owner,()=>null,time));
+    if(path==='/api/save/initialize'&&request.method==='POST'){const body=await parse(request);if(!keys(body,['local'])||!Object.hasOwn(body,'local'))return error('Invalid activation request.');return json(await initialize(env.DB,owner,body.local,time))}
+    if(path==='/api/action'&&request.method==='POST'){const act=await parse(request);const result=await update(env.DB,owner,s=>applyAction(s,act,time),time);return json(result,result.exists?200:409)}
+   }catch(e){return error(e.message,400)}
+   return error('Not found.',404);
+  }
+  const entry=assets[path==='/'?'/index.html':path];if(request.method==='GET'&&entry){const bytes=entry.binary?Uint8Array.from(atob(entry.data),c=>c.charCodeAt(0)):entry.data;return new Response(bytes,{headers:{'Content-Type':entry.type,'Cache-Control':entry.binary?'private,max-age=86400':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"}});}
+  return error('Not found.',404);
+ }};
+}
+
+return Object.freeze({wmoKind,openWeatherKind,makeWeatherReader,createWorker});
+})();
+const Gateway=(()=>{
+// Standalone gateway for the existing game core. No Site bearer or real save.
+const OWNER='hoot-owner';
+const PAIR_TTL=60_000, CHALLENGE_TTL=60_000, SESSION_TTL=15*60_000;
+const DEVICE_TTL=365*24*60*60_000, INACTIVE_TTL=90*24*60*60_000;
+const TOKEN=/^[a-f0-9]{64}$/;
+const COORD=/^[A-Za-z0-9_-]{43}$/;
+const SIG=/^[a-f0-9]{128}$/;
+const KEY=/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,100}$/;
+const MIMES=new Set(['image/webp','image/png','image/jpeg','image/gif']);
+const SAVE_LIMIT=900_000, IMPORT_LIMIT=1_900_000, ASSET_LIMIT=1_850_000;
+const encoder=new TextEncoder();
+const bytesHex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');
+const hash=async input=>bytesHex(await crypto.subtle.digest('SHA-256',typeof input==='string'?encoder.encode(input):input));
+const random=()=>bytesHex(crypto.getRandomValues(new Uint8Array(32)));
+const unhex=s=>Uint8Array.from(s.match(/../g),x=>Number.parseInt(x,16));
+const proofMessage=(id,challenge)=>encoder.encode('hoot-device-refresh-v1\n'+id+'\n'+challenge);
+const security={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
+const json=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:{...security,'Content-Type':'application/json; charset=utf-8'}});
+const err=(status,error)=>json({error},status);
+const validSecret=v=>typeof v==='string'&&TOKEN.test(v);
+function secretEqual(a,b){if(!validSecret(a)||!validSecret(b))return false;let x=0;for(let i=0;i<64;i++)x|=a.charCodeAt(i)^b.charCodeAt(i);return x===0;}
+function config(env){try{const u=new URL(env.PAGES_ORIGIN);return u.protocol==='https:'&&u.origin===env.PAGES_ORIGIN&&validSecret(env.HOOT_ADAPTER_SECRET)&&(!env.HOOT_MIGRATION_SECRET||(validSecret(env.HOOT_MIGRATION_SECRET)&&!secretEqual(env.HOOT_ADAPTER_SECRET,env.HOOT_MIGRATION_SECRET)))&&!!env.DB}catch{return false}}
+const query=(env,sql,...args)=>env.DB.prepare(sql).bind(...args);
+const control=env=>query(env,'SELECT active,snapshot_sha256,snapshot_revision FROM bridge_control WHERE id=1').first();
+const save=env=>query(env,'SELECT revision,state_json,updated_at FROM home_saves WHERE owner_id=?',OWNER).first();
+async function readBytes(request,max){
+ const n=request.headers.get('content-length');if(n!==null&&(!/^[0-9]+$/.test(n)||Number(n)>max))throw new Error('Request too large.');
+ if(!request.body)throw new Error('Body required.');
+ const reader=request.body.getReader(),chunks=[];let total=0;
+ try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>max){await reader.cancel();throw new Error('Request too large.')}chunks.push(value)}}finally{reader.releaseLock()}
+ const bytes=new Uint8Array(total);let offset=0;for(const ch of chunks){bytes.set(ch,offset);offset+=ch.byteLength}return bytes;
+}
+async function readJson(request,max=SAVE_LIMIT){
+ if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))throw new Error('JSON required.');
+ return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await readBytes(request,max)));
+}
+const allowed=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>keys.includes(k));
+function cors(response,origin){const h=new Headers(response.headers);h.set('Access-Control-Allow-Origin',origin);h.set('Vary','Origin');return new Response(response.body,{status:response.status,headers:h})}
+function protectedResponse(response){const h=new Headers(response.headers);for(const[k,v]of Object.entries(security))h.set(k,v);return new Response(response.body,{status:response.status,headers:h})}
+function serviceAuth(request,secret){return !request.headers.has('origin')&&secretEqual(request.headers.get('x-hoot-service'),secret)}
+const gamePaths=new Map([['/api/save','GET'],['/api/weather','GET'],['/api/action','POST']]);
+
+function createGateway({core,validateSave,clock=Date.now}){
+ if(!core||typeof core.fetch!=='function'||typeof validateSave!=='function')throw new Error('Core and validator required.');
+ async function proxy(request,env,path,body){
+  const origin=new URL(request.url).origin,headers={'oai-authenticated-user-id':OWNER};
+  if(body!==undefined){headers['content-type']='application/json';headers.origin=origin}
+  return protectedResponse(await core.fetch(new Request(origin+path,{method:request.method,headers,...(body===undefined?{}:{body:JSON.stringify(body)})}),env));
+ }
+ async function issue(env,time){
+  await query(env,'DELETE FROM pairing_codes WHERE expires_at<=? OR used_at IS NOT NULL',time).run();
+  await clean(env,time);
+  const code=random();await query(env,'INSERT INTO pairing_codes(hash,expires_at) VALUES(?,?)',await hash(code),time+PAIR_TTL).run();return json({code,expiresAt:time+PAIR_TTL});
+ }
+ async function clean(env,time){
+  await query(env,'DELETE FROM browser_sessions WHERE expires_at<=? OR revoked_at IS NOT NULL',time).run();
+  await query(env,'DELETE FROM device_challenges WHERE expires_at<=? OR used_at IS NOT NULL',time).run();
+ }
+ async function device(env,id,time){
+  return query(env,'SELECT id,public_jwk,expires_at FROM paired_devices WHERE id=? AND revoked_at IS NULL AND expires_at>? AND last_seen>?',id,time,time-INACTIVE_TTL).first();
+ }
+ async function issueSession(env,id,time,deviceExpiry){
+  await clean(env,time);
+  const token=random(),expiresAt=Math.min(time+SESSION_TTL,deviceExpiry);
+  await query(env,'INSERT INTO browser_sessions(hash,device_id,expires_at) VALUES(?,?,?)',await hash(token),id,expiresAt).run();
+  return json({token,expiresAt,deviceId:id,deviceExpiresAt:deviceExpiry});
+ }
+ async function exchange(request,env,time){
+  const b=await readJson(request,2048);
+  if(!allowed(b,['code','publicKey','label'])||!TOKEN.test(b.code||'')||typeof b.label!=='string'||b.label.length>40||!allowed(b.publicKey,['kty','crv','x','y'])||b.publicKey.kty!=='EC'||b.publicKey.crv!=='P-256'||!COORD.test(b.publicKey.x||'')||!COORD.test(b.publicKey.y||''))return err(400,'Invalid pairing data.');
+  // Import validates the EC point before consuming the one-time code.
+  const jwk={kty:'EC',crv:'P-256',x:b.publicKey.x,y:b.publicKey.y};
+  await crypto.subtle.importKey('jwk',jwk,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+  const r=await query(env,'UPDATE pairing_codes SET used_at=? WHERE hash=? AND used_at IS NULL AND expires_at>? RETURNING hash',time,await hash(b.code),time).first();
+  if(!r)return err(401,'Pairing code expired or invalid.');
+  const id=random(),expiry=time+DEVICE_TTL;
+  // Avoid retaining arbitrary browser/device fingerprinting. A short
+  // user-chosen label is enough to identify devices in the owner UI.
+  await query(env,'INSERT INTO paired_devices(id,public_jwk,label,created_at,last_seen,expires_at) VALUES(?,?,?,?,?,?)',id,JSON.stringify(jwk),b.label.trim()||'Browser',time,time,expiry).run();
+  return issueSession(env,id,time,expiry);
+ }
+ async function challenge(request,env,time){
+  const b=await readJson(request,1024);if(!allowed(b,['deviceId'])||!TOKEN.test(b.deviceId||''))return err(400,'Invalid device.');
+  if(!await device(env,b.deviceId,time))return err(401,'Device pairing expired or revoked.');
+  await clean(env,time);
+  const challenge=random(),expiresAt=time+CHALLENGE_TTL;
+  // Cap outstanding challenges per device to prevent storage exhaustion.
+  const count=await query(env,'SELECT COUNT(*) AS n FROM device_challenges WHERE device_id=? AND used_at IS NULL AND expires_at>?',b.deviceId,time).first();
+  if(Number(count.n)>=10)return err(429,'Try again shortly.');
+  await query(env,'INSERT INTO device_challenges(hash,device_id,expires_at) VALUES(?,?,?)',await hash(challenge),b.deviceId,expiresAt).run();
+  return json({challenge,expiresAt});
+ }
+ async function refresh(request,env,time){
+  const b=await readJson(request,2048);
+  if(!allowed(b,['deviceId','challenge','signature'])||!TOKEN.test(b.deviceId||'')||!TOKEN.test(b.challenge||'')||!SIG.test(b.signature||''))return err(400,'Invalid device proof.');
+  const d=await device(env,b.deviceId,time);if(!d)return err(401,'Device pairing expired or revoked.');
+  const digest=await hash(b.challenge);
+  const row=await query(env,'SELECT hash FROM device_challenges WHERE hash=? AND device_id=? AND used_at IS NULL AND expires_at>?',digest,b.deviceId,time).first();
+  if(!row)return err(401,'Challenge expired or already used.');
+  const key=await crypto.subtle.importKey('jwk',JSON.parse(d.public_jwk),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+  if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,unhex(b.signature),proofMessage(b.deviceId,b.challenge)))return err(401,'Invalid device proof.');
+  const consumed=await query(env,'UPDATE device_challenges SET used_at=? WHERE hash=? AND device_id=? AND used_at IS NULL AND expires_at>? RETURNING hash',time,digest,b.deviceId,time).first();
+  if(!consumed)return err(401,'Challenge expired or already used.');
+  // Recheck device after proof to close revocation race; session lookup also
+  // joins the device row, so no token works after device revocation.
+  if(!await device(env,b.deviceId,time))return err(401,'Device revoked.');
+  await query(env,'UPDATE paired_devices SET last_seen=? WHERE id=? AND revoked_at IS NULL',time,b.deviceId).run();
+  return issueSession(env,b.deviceId,time,d.expires_at);
+ }
+ async function browserSession(request,env,time){
+  const raw=request.headers.get('x-hoot-session');if(!TOKEN.test(raw||''))return null;
+  return query(env,'SELECT s.hash,s.device_id FROM browser_sessions s JOIN paired_devices d ON d.id=s.device_id WHERE s.hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND d.revoked_at IS NULL AND d.expires_at>? AND d.last_seen>?',await hash(raw),time,time,time-INACTIVE_TTL).first();
+ }
+ async function asset(request,env,path){
+  const name=path.slice('/assets/'.length);if(!KEY.test(name))return err(404,'Asset not found.');
+  const row=await query(env,'SELECT mime,bytes FROM private_assets WHERE name=?',name).first();
+  if(!row||!MIMES.has(row.mime))return err(404,'Asset not found.');
+  return new Response(new Uint8Array(row.bytes),{headers:{...security,'Content-Type':row.mime}});
+ }
+ async function importSave(request,env){
+  const body=await readJson(request,IMPORT_LIMIT);
+  if(!allowed(body,['revision','state_json','updated_at','sha256'])||!Number.isSafeInteger(body.revision)||body.revision<1||!Number.isSafeInteger(body.updated_at)||body.updated_at<0||typeof body.state_json!=='string'||encoder.encode(body.state_json).byteLength>SAVE_LIMIT||!TOKEN.test(body.sha256||''))return err(400,'Invalid snapshot.');
+  if(await hash(body.state_json)!==body.sha256)return err(400,'Snapshot digest mismatches.');
+  const s=JSON.parse(body.state_json);validateSave(s);
+  if(typeof s.chatEnabled!=='boolean'||!Array.isArray(s.chatEvents)||!Array.isArray(s.actionReceipts))return err(400,'Complete cloud state required.');
+  // Never import via normal local initialization, which strips reward history.
+  const existing=await save(env);if(existing){if(existing.revision===body.revision&&await hash(existing.state_json)===body.sha256&&existing.updated_at===body.updated_at)return json({imported:false,alreadyPresent:true});return err(409,'Existing save; no overwrite.')}
+  // Batch is atomic in D1. Conditional update avoids replacing a receipt if
+  // concurrent import is attempted. The INSERT fails and rolls back the whole
+  // batch if a save was created concurrently.
+  await env.DB.batch([
+   query(env,'INSERT INTO home_saves(owner_id,revision,state_json,updated_at) VALUES(?,?,?,?)',OWNER,body.revision,body.state_json,body.updated_at),
+   query(env,'UPDATE bridge_control SET snapshot_sha256=?,snapshot_revision=? WHERE id=1 AND active=0 AND snapshot_sha256 IS NULL',body.sha256,body.revision)
+  ]);
+  return json({imported:true,revision:body.revision,sha256:body.sha256},201);
+ }
+ async function verifySnapshot(env){
+  const row=await save(env),c=await control(env);
+  return json({active:!!c?.active,exists:!!row,revision:row?.revision??null,sha256:row?await hash(row.state_json):null,recordedRevision:c?.snapshot_revision??null,recordedSha256:c?.snapshot_sha256??null,updatedAt:row?.updated_at??null});
+ }
+ async function admin(request,env,path,time){
+  if(!serviceAuth(request,env.HOOT_MIGRATION_SECRET))return err(401,'Unauthorized.');
+  const c=await control(env);
+  if(request.method==='GET'&&path==='/admin/verify-snapshot')return verifySnapshot(env);
+  if(request.method==='POST'&&path==='/admin/import-save'){if(c?.active)return err(409,'Migration closed.');return importSave(request,env)}
+  if(request.method==='POST'&&path==='/admin/activate'){
+   if(c?.active)return err(409,'Already active.');const b=await readJson(request,1024),r=await save(env);
+   if(!allowed(b,['revision','sha256'])||!r||b.revision!==r.revision||b.revision!==c?.snapshot_revision||b.sha256!==c?.snapshot_sha256||await hash(r.state_json)!==b.sha256)return err(409,'Migration verification failed.');
+   await query(env,'UPDATE bridge_control SET active=1 WHERE id=1 AND active=0 AND snapshot_revision=? AND snapshot_sha256=?',b.revision,b.sha256).run();
+   return json({active:true});
+  }
+  if(request.method==='PUT'&&path.startsWith('/admin/assets/')){
+   if(c?.active)return err(409,'Migration uploads closed.');
+   const name=path.slice('/admin/assets/'.length),mime=request.headers.get('content-type'),digest=request.headers.get('x-content-sha256');
+   if(!KEY.test(name)||!MIMES.has(mime)||!TOKEN.test(digest||''))return err(400,'Invalid asset metadata.');
+   const bytes=await readBytes(request,ASSET_LIMIT);if(!bytes.byteLength||await hash(bytes)!==digest)return err(400,'Asset digest mismatches.');
+   const prior=await query(env,'SELECT sha256,mime FROM private_assets WHERE name=?',name).first();
+   if(prior){if(prior.sha256===digest&&prior.mime===mime)return json({alreadyPresent:true});return err(409,'Asset exists; no overwrite.')}
+   await query(env,'INSERT INTO private_assets(name,mime,bytes,sha256) VALUES(?,?,?,?)',name,mime,bytes.buffer,digest).run();return json({uploaded:true,sha256:digest},201);
+  }
+  return err(404,'Unknown admin route.');
+ }
+ return {async fetch(request,env){
+  try{
+   if(!config(env))return err(503,'Service is not configured.');
+   const path=new URL(request.url).pathname,time=clock(),origin=request.headers.get('origin');
+   if(path.startsWith('/admin/'))return await admin(request,env,path,time);
+   const c=await control(env);
+   if(path.startsWith('/adapter/')){
+    if(!serviceAuth(request,env.HOOT_ADAPTER_SECRET))return err(401,'Unauthorized.');
+    if(!c?.active)return err(503,'Migration not active.');
+    const p=path.slice('/adapter'.length);
+    if(p==='/pair'&&request.method==='POST')return await issue(env,time);
+    if(p==='/devices'&&request.method==='GET'){const rows=await query(env,'SELECT id,label,created_at,last_seen,expires_at,revoked_at FROM paired_devices ORDER BY last_seen DESC').all();return json({devices:rows.results})}
+    if(p==='/revoke'&&request.method==='POST'){
+     const b=await readJson(request,1024);if(!allowed(b,['deviceId'])||(b.deviceId!==undefined&&!TOKEN.test(b.deviceId)))return err(400,'Invalid device.');
+     if(b.deviceId)await query(env,'UPDATE paired_devices SET revoked_at=? WHERE id=? AND revoked_at IS NULL',time,b.deviceId).run();
+     else{await query(env,'UPDATE paired_devices SET revoked_at=? WHERE revoked_at IS NULL',time).run();await query(env,'DELETE FROM pairing_codes').run()}
+     return json({revoked:true})
+    }
+    if(p==='/mcp'&&request.method==='POST')return await proxy(request,env,p,await readJson(request,65_536));
+    if(gamePaths.get(p)!==request.method)return err(404,'Unknown adapter route.');
+    return await proxy(request,env,p,request.method==='POST'?await readJson(request,65_536):undefined);
+   }
+   // Browser routes: anonymous requests and any wrong/null origin fail. CORS
+   // is not authentication; a server can forge Origin, so require session.
+   if(origin!==env.PAGES_ORIGIN)return err(403,'Origin not allowed.');
+   if(request.method==='OPTIONS'){
+    const m=request.headers.get('access-control-request-method');
+    if(!['GET','POST'].includes(m))return cors(err(405,'Method not allowed.'),origin);
+    const requested=(request.headers.get('access-control-request-headers')||'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
+    if(requested.some(x=>!['x-hoot-session','content-type'].includes(x)))return cors(err(403,'Header not allowed.'),origin);
+    return new Response(null,{status:204,headers:{...security,'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, X-Hoot-Session','Access-Control-Max-Age':'600','Vary':'Origin, Access-Control-Request-Method, Access-Control-Request-Headers'}});
+   }
+   if(!c?.active)return cors(err(503,'Migration not active.'),origin);
+   if(path==='/api/pages/exchange'&&request.method==='POST')return cors(await exchange(request,env,time),origin);
+   if(path==='/api/pages/challenge'&&request.method==='POST')return cors(await challenge(request,env,time),origin);
+   if(path==='/api/pages/refresh'&&request.method==='POST')return cors(await refresh(request,env,time),origin);
+   const session=await browserSession(request,env,time);if(!session)return cors(err(401,'Pair Hoot to continue.'),origin);
+   if(path==='/api/pages/logout'&&request.method==='POST'){await query(env,'UPDATE paired_devices SET revoked_at=? WHERE id=? AND revoked_at IS NULL',time,session.device_id).run();return cors(json({revoked:true}),origin)}
+   if(path.startsWith('/assets/')&&request.method==='GET')return cors(await asset(request,env,path),origin);
+   if(gamePaths.get(path)!==request.method)return cors(err(404,'Unknown game route.'),origin);
+   return cors(await proxy(request,env,path,request.method==='POST'?await readJson(request,65_536):undefined),origin);
+  }catch{
+   // Never return SQL errors, request bodies, tokens or real save data in error.
+   const response=err(400,'Request could not be processed.');
+   return request.headers.get('origin')===env.PAGES_ORIGIN?cors(response,env.PAGES_ORIGIN):response;
+  }
+ }};
+}
+
+return Object.freeze({hash,proofMessage,createGateway});
+})();
+export default Gateway.createGateway({core:Core.createWorker(),validateSave:Sim.validateSave});
