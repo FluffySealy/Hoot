@@ -7,8 +7,8 @@ Last reviewed 30 December 2026, M4.5. Hoot is **one game, two save modes, severa
 |---|---|---|---|
 | **Cloud home (original)** | Private Hoot ChatGPT Site and optional conversation-reward integration | One private Cloudflare D1 save | Authorized owner only; same D1 as Pages; ChatGPT rewards opt-in |
 | **Cloud home (GitHub Pages)** | [Current stable web frontend](https://fluffysealy.github.io/Hoot/) | **Same** private D1 record as original cloud home | Pair device once; tested approved Pages build, backend separately released |
-| **Standalone web/PWA** | [Hoot Offline Home](https://hoot-offline-home.humanelatch6.chatgpt.site/) on iPhone, Android, desktop; latest beta.3 | IndexedDB on that browser/installed PWA, independent of cloud | No account; public artwork, offline after shell ready; new web releases cached atomically |
-| **Standalone Android app** | Signed Capacitor APK (beta.2 first real release) | Independent IndexedDB in installed app's WebView origin | No account; check version notice; install new signed APK over old; backup on device change |
+| **Standalone web/PWA** | [Hoot Offline Home](https://hoot-offline-home.humanelatch6.chatgpt.site/) on iPhone, Android, desktop; latest beta.4 | IndexedDB on that browser/installed PWA, independent of cloud | No account; public artwork, offline after shell ready; new web releases cached atomically |
+| **Standalone Android app** | Signed Capacitor APK (beta.4 current; beta.2 first release) | Independent IndexedDB in installed app's WebView origin | No account; check version notice; install new signed APK over old; backup on device change |
 | **Apple native app** | Capacitor Xcode project + unsigned simulator CI | Would use local app storage (same save format) | Not yet signed/installed; Safari PWA selected for now. TestFlight later if desired |
 
 The first two are not competing games: opening either shows the same cloud progress. The last three are the standalone game packaged differently. They intentionally do not inherit the owner's D1 save or conversation history. Use an exported local backup to move a standalone save between devices; cloud↔local migration/optional sync is future work. A normal same-ID/same-signature native upgrade should keep local data in place; actual device upgrade testing is still required.
@@ -70,7 +70,7 @@ Do this in small verified steps after the current beta install/upgrade test. Pre
 
 ## Current verification & open gates
 - Cloud Pages release and private cloud parity verified, owner state retained. Do not confuse old snapshots with the current live state.
-- Public PWA beta.3 loads anonymously from an independent origin; offline-shell ready and synthetic local game/upgrade/backup/cache tests verified. Safari physical device/airplane-mode test pending.
-- Android beta.2 compiled from reviewed source, bundle checksum and signing verified; handset install/export/restore/upgrade test pending.
+- Public PWA beta.4 loads anonymously, upgrade from beta.3 and offline shell ready verified in browser; live OpenWeather verified. Synthetic backup/cache tests also pass. Safari physical device/airplane-mode test pending.
+- Android beta.4 compiled from reviewed source, bundle checksum and same beta.2 signing certificate verified; handset install/export/restore/upgrade test pending.
 - iOS project generated; CI unsigned simulator compile is a development feasibility check, not a signed release.
 - M5 forward work: daily quests/login rewards, reward popups, gesture feathers/haptics, improved menu/adventures; see decisions for M6 and M7.

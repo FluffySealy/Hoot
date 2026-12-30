@@ -4,6 +4,7 @@ on:
     branches: [m4.5-local-beta]
     paths:
       - 'pages-next/**'
+      - '!pages-next/beta-local/release/updates.json'
       - '.github/workflows/hoot-beta.yml'
   workflow_dispatch:
 permissions:
