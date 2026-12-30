@@ -66,11 +66,11 @@ The original Site has a separately synchronized source checkout because it runs 
 4. **Simplify release configuration.** Central version file, target/audience manifest, generated output in ignored directories, explicit asset pack. Keep CI debug fixture distinct from owner APK; use automated tests and release gates. Attach commit/checksum, changelog, backup compatibility. Never store signed private keys or real save backups in GitHub.
 5. **Clear legacy and operation boundaries.** Keep historical lab/home tests for reference, but mark them clearly; later archive under `legacy/` if no external references depend on paths. No need for duplicated web production deployments beyond the cloud bridge and standalone app.
 
-Do this in small verified steps after the current beta install/upgrade test. Preserve the stable user save, do not perform destructive database or repo changes, and check the old save formats against any migration. Shared module parity, explicit adapters and contract tests now exist in source. Next: complete handset upgrade verification, consolidate release version config, then build M5 on these shared boundaries.
+Do this in small verified steps after the current beta install/upgrade test. Preserve the stable user save, do not perform destructive database or repo changes, and check the old save formats against any migration. Shared module parity, explicit adapters and contract tests now exist in source. Next: complete Safari/backup handset checks, consolidate release version config, then build M5 on these shared boundaries. Android in-place upgrade retention has been verified by the owner.
 
 ## Current verification & open gates
 - Cloud Pages release and private cloud parity verified, owner state retained. Do not confuse old snapshots with the current live state.
 - Public PWA beta.4 loads anonymously, upgrade from beta.3 and offline shell ready verified in browser; live OpenWeather verified. Synthetic backup/cache tests also pass. Safari physical device/airplane-mode test pending.
-- Android beta.4 compiled from reviewed source, bundle checksum and same beta.2 signing certificate verified; handset install/export/restore/upgrade test pending.
+- Android beta.4 compiled from reviewed source, bundle checksum and same beta.2 signing certificate verified; owner confirmed an actual beta.2 → beta.4 in-place Android upgrade retained progress on 30 December 2026. Native backup/export/restore on-device remains a separate test.
 - iOS project generated; CI unsigned simulator compile is a development feasibility check, not a signed release.
 - M5 forward work: daily quests/login rewards, reward popups, gesture feathers/haptics, improved menu/adventures; see decisions for M6 and M7.
