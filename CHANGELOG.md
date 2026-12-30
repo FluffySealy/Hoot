@@ -23,3 +23,8 @@ Human-readable product changes, decisions and verification. Code commits are the
 
 ## Next (not yet implemented)
 M5 daily quests/login reward rituals, reward receipt popup, feather particles, haptics, richer menu/adventure UI, garden/furniture/friends and scrapbook expansion. M6 unlocked visual weather/season settings. M7 optional Helio Strap integration, opt-in coarse-location weather, travel badges and unlocked city scene library. See DECISIONS.md.
+
+## 2026-12-30 — architecture review and documentation
+- Added top-level ARCHITECTURE.md, DECISIONS.md and CHANGELOG.md; corrected the outdated integration-lab root README and identified legacy prototypes.
+- Public PWA beta.3 deployed and confirmed anonymous launch, fresh local state and “Offline shell: ready on this device.” Physical Safari remains to be tested.
+- Both web builds use the canonical simulation and fail on source divergence; parity guard and cache/backup tests pass. Planned next refactor is shared action module and explicit renderer adapters, without a new save schema.

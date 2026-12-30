@@ -10,7 +10,8 @@ if(!origin||new URL(origin).origin!==origin||!origin.startsWith('https://'))thro
 const files=await readdir(source);
 if(files.some(x=>!required.includes(x)))throw Error('Unexpected file; only reviewed static source is allowed.');
 for(const name of required){const st=await lstat(join(source,name));if(!st.isFile()||st.size>1_000_000)throw Error('Invalid build file '+name);let s=await readFile(join(source,name),'utf8');if(/chatgpt\.site|OAI-Sites-Authorization|HOOT_ADAPTER_SECRET|HOOT_MIGRATION_SECRET|data:image\//i.test(s))throw Error('Private configuration or embedded art detected in '+name);}
-await rm('dist',{recursive:true,force:true});await mkdir('dist');for(const name of required)await cp(join(source,name),join('dist',name));
+if(!(await readFile('core/client/simulation.mjs')).equals(await readFile(join(source,'simulation.mjs'))))throw Error('Reviewed simulation drift from canonical core.');
+await rm('dist',{recursive:true,force:true});await mkdir('dist');for(const name of required)await cp(name==='simulation.mjs'?'core/client/simulation.mjs':join(source,name),join('dist',name));
 const html=await readFile(join('dist','index.html'),'utf8');
 if(html.split('__HOOT_API_ORIGIN__').length!==2)throw Error('Exactly one backend CSP placeholder required.');
 await writeFile(join('dist','index.html'),html.replace('__HOOT_API_ORIGIN__',origin));

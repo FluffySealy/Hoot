@@ -1,0 +1,73 @@
+# Hoot — current architecture
+Last reviewed 30 December 2026, M4.5. Hoot is **one game, two save modes, several delivery targets**. All new game features should originate in the same reviewed GitHub source. No user save, conversation data, API key, signing key or credentials belong in the public repository.
+
+## The versions you can actually use
+
+| Version | What it is | Where the save lives | Account / updates |
+|---|---|---|---|
+| **Cloud home (original)** | Private Hoot ChatGPT Site and optional conversation-reward integration | One private Cloudflare D1 save | Authorized owner only; same D1 as Pages; ChatGPT rewards opt-in |
+| **Cloud home (GitHub Pages)** | [Current stable web frontend](https://fluffysealy.github.io/Hoot/) | **Same** private D1 record as original cloud home | Pair device once; tested approved Pages build, backend separately released |
+| **Standalone web/PWA** | [Hoot Offline Home](https://hoot-offline-home.humanelatch6.chatgpt.site/) on iPhone, Android, desktop; latest beta.3 | IndexedDB on that browser/installed PWA, independent of cloud | No account; public artwork, offline after shell ready; new web releases cached atomically |
+| **Standalone Android app** | Signed Capacitor APK (beta.2 first real release) | Independent IndexedDB in installed app's WebView origin | No account; check version notice; install new signed APK over old; backup on device change |
+| **Apple native app** | Capacitor Xcode project + unsigned simulator CI | Would use local app storage (same save format) | Not yet signed/installed; Safari PWA selected for now. TestFlight later if desired |
+
+The first two are not competing games: opening either shows the same cloud progress. The last three are the standalone game packaged differently. They intentionally do not inherit the owner's D1 save or conversation history. Use an exported local backup to move a standalone save between devices; cloud↔local migration/optional sync is future work. A normal same-ID/same-signature native upgrade should keep local data in place; actual device upgrade testing is still required.
+
+## How new code flows
+
+```mermaid
+flowchart TD
+  G["GitHub / Hoot (single reviewed source)"] --> T["Tests + versioned checksum manifests"]
+  T --> W["Stable Pages web build"]
+  T --> C["Cloudflare Worker (approved separate deployment)"]
+  T --> P["Standalone PWA build (approved game assets)"]
+  T --> N["Capacitor native bundle"]
+  W --> C
+  H["Private original Home + opt-in reward adapter"] --> C
+  C --> D[("One owner D1 save")]
+  P --> L[("Browser local save")]
+  N --> M[("App local save")]
+  G --> R["GitHub release notice"]
+  R -. "explicit version check" .-> N
+```
+
+- Pages and Worker: manual approved releases from main. Worker is the only active writer for the real owner save. The old source database stays frozen; never make it a second writer.
+- Beta branch and GitHub Actions: common game tests, public-shell integrity/backup tests, Android fixture APK and unsigned packaging shell, iOS simulator compile. CI jobs use generated placeholder art only and no owner real save, API token or signing key. Public artwork is authorized for actual standalone releases (separate asset pack).
+- PWA: generated build deployed to the separate public Site; the versioned offline shell is verified before cache activation. Host wrappers around the online page are not trusted as offline HTML. No server-side game database and no account.
+- Android: same build inputs; native app bundles the game. Use stable package ID, signing key, WebView origin, ascending versionCode. App checks GitHub release metadata; APK code upgrades use the OS installer, not remote executable JavaScript. Only announce verified released files.
+- Apple: same bundle through Capacitor. No Apple Developer enrollment until needed.
+
+## Repo map (what to edit)
+| Path | Purpose |
+|---|---|
+| `pages-next/core/client/simulation.mjs` | Canonical game domain: state, inventory, progression, adventure and reward rules. |
+| `pages-next/core/worker/index.mjs` | Cloud action validation and persistence integration; conversation rewards restricted to cloud. |
+| `pages-next/frontend-reviewed/` | Current reviewed mobile renderer, scene, motion, style and Pages entry point. |
+| `pages-next/public/` | Cloud pairing, saved device credential and cloud transport. |
+| `pages-next/worker/` | Production authentication gateway, D1 schema, deterministic generated Worker bundle. **Do not edit generated bundle manually.** |
+| `pages-next/site/` | Original Site bridge/freeze migration implementation and reference. No gameplay save should be revived here. |
+| `pages-next/beta-local/` | Standalone adapter, PWA builder, Capacitor wrapper, release validation and portability tests. |
+| `.github/workflows/` | Stable web, Worker and beta CI release workflows. |
+| `home/`, root `worker.mjs`, `schema.sql`, `test.mjs` | Early home and integration lab prototypes. Historical and synthetic tests; **not production build targets**. |
+| `CHANGELOG.md`, `DECISIONS.md` | Durable project record. Update as part of every significant change. |
+
+The original Site has a separately synchronized source checkout because it runs inside the private hosting platform (MCP and authorized cloud bridge). It is a deployment copy/adapter, not the primary feature branch. Its cloud-related code intentionally differs at the boundary; its matching pure simulation and scene/motion sources must stay in parity. Public PWA hosted source is a generated deployment copy, not an independent game development repository. The approved art may be publicly served; actual saves and keys never ship.
+
+## Review: what is good, what needs simplifying
+**Keep:** two deliberate save modes, one D1 writer, secure pairing, a tested local store, signed native releases, a distinct test/production boundary. This is not five independent codebases. Do not combine public/local and private/cloud save databases just to simplify hosting.
+
+**Simplify next (before big M5 changes):**
+1. **Single physical domain source.** The simulation is currently byte-identical in core, reviewed frontend and private Site. Treat core as canonical; stop editing copies manually. Generate or import it at build time and add a parity gate.
+2. **Extract the shared action reducer into a real module.** Local build currently extracts Worker function text and rewrites exact renderer markers. This works and fails closed but is fragile. Split cloud-only chat actions from normal game actions; explicit clock/RNG and transport injection, contract tests for local and cloud. No behavior or save-schema changes in this refactor.
+3. **One renderer, explicit adapters.** Cloud Pages/local PWA/native currently share generated reviewed UI but rely on marker replacements, and original Site has a separate app entry and some styling differences. Make dependency-injected storage/asset/weather/reward adapters and a common renderer. Original Site should be a thin authorized bridge, not an independent feature fork.
+4. **Simplify release configuration.** Central version file, target/audience manifest, generated output in ignored directories, explicit asset pack. Keep CI debug fixture distinct from owner APK; use automated tests and release gates. Attach commit/checksum, changelog, backup compatibility. Never store signed private keys or real save backups in GitHub.
+5. **Clear legacy and operation boundaries.** Keep historical lab/home tests for reference, but mark them clearly; later archive under `legacy/` if no external references depend on paths. No need for duplicated web production deployments beyond the cloud bridge and standalone app.
+
+Do this in small verified steps after the current beta install/upgrade test. Preserve the stable user save, do not perform destructive database or repo changes, and check the old save formats against any migration. The safest sequence is shared module parity → adapter contract tests → switch builds to import the shared code → phone upgrades and feature work.
+
+## Current verification & open gates
+- Cloud Pages release and private cloud parity verified, owner state retained. Do not confuse old snapshots with the current live state.
+- Public PWA beta.3 loads anonymously from an independent origin; offline-shell ready and synthetic local game/upgrade/backup/cache tests verified. Safari physical device/airplane-mode test pending.
+- Android beta.2 compiled from reviewed source, bundle checksum and signing verified; handset install/export/restore/upgrade test pending.
+- iOS project generated; CI unsigned simulator compile is a development feasibility check, not a signed release.
+- M5 forward work: daily quests/login rewards, reward popups, gesture feathers/haptics, improved menu/adventures; see decisions for M6 and M7.
