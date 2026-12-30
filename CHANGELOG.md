@@ -57,3 +57,12 @@ M5 daily quests/login reward rituals, reward receipt popup, feather particles, h
 
 ### Standalone web beta 0.5.0-beta.2 — 30 December 2026
 - Published the M5.2 PWA from de78539782a7944a976a311823242d38be21a240 at the existing install URL, same save database and cache scope. Live release manifest, action and simulation files, renderer, styling, shell, soundtrack and SW all matched the recorded SHA-256. Synthetic DOM test exercised Quests, login gift, badge and acknowledgement through the real renderer and shared server reducer. Managed visual preview unavailable; real-phone verification remains pending. Production cloud and Android beta.4 unchanged. Native release awaits verification of original signing identity; no incompatible update issued.
+
+## 2026-12-30 — M5.3 touch, plushie and adventure refinements (beta source)
+- Tiny crisp-edged drift feathers trail a genuine stroke, with throttled optional haptic pulses and no extra XP/action; reduced motion stops animations. Web vibration supported where available and native adapter has official pinned haptics plugin, with no new user data.
+- Spontaneous cuddles now only choose a favourite or actively equipped companion, and assigned/favourite bedtime companion during sleep. Manual play of other plushies is still supported without hugging. Shelf plushies continue their sleeping visuals.
+- Today card surfaces daily quest progress/gift and quick actions. Adventure destination postcard and tactile green start button make departure feel more special, preserving all existing expedition mechanics.
+- Core/DOM tests cover gesture pulse, web fallback and real favourite/bedtime rules; native dependency installed and fixture shell prepared with bundled plugin. Native physical haptics and actual live handset visuals remain device checks.
+
+### Standalone web beta 0.5.0-beta.3 — 30 December 2026
+- Published from 38e3931818d87277cd121fc7468cc991918efdf4 at the same public PWA URL, retaining offline caches and saves. Live manifest/renderer, platform adapter, motion, simulation, CSS and shell integrity verified. 61 core/DOM/release tests and 13 local tests passed; one optional browser test skipped. Native fixture shell generated from pinned dependencies with haptics bridge included; native compile/device haptics awaiting CI/device verification. No new Android APK or stable cloud deployment. Remaining M5 acceptance: richer rotating quest/history and reward details, custom furniture/garden/friends, yearly scrapbook, desktop/widget refinement and additional art drops.
