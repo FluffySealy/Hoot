@@ -7,7 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
 import {createGateway,hash} from '../worker/gateway.mjs';
 import {createWorker} from '../core/worker/index.mjs';
-import {initial,validateSave} from '../core/client/simulation.mjs';
+import {initial,validateSave,xpAtLevel,syncProgression,wildlifeVisitor} from '../core/client/simulation.mjs';
 const ROOT=new URL('../',import.meta.url),ORIGIN='https://code.example',BACKEND='https://backend.example';
 const FILES=['cottage-detail.webp','garden-detail.webp','greenhouse-detail.webp','troopers-detail.webp','hoot-runtime-atlas.webp','hoot-original-profile.webp','toast.webp','bell-ball.webp','plush-collection-m4.webp','seasonal-wear-m4.webp','sleeping-plushies-m4.webp'];
 const adapter='a'.repeat(64),migration='b'.repeat(64);
@@ -80,7 +80,7 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'claim-login'}})}});
   assert.equal(dom.el('reward-dialog').open,false);assert.equal(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json).totalXP,349);
   await dom.el('tabs').dispatch('click',{target:{closest:()=>({dataset:{tab:'Home'}})}});
-  assert.match(dom.el('panel').innerHTML,/Little Home Studio/);
+  assert.match(dom.el('panel').innerHTML,/Little Home Studio/);assert.match(dom.el('panel').innerHTML,/Wildlife friends/);assert.match(dom.el('panel').innerHTML,/Rowan/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'home-area',area:'attic'}})}});
   assert.match(dom.el('panel').innerHTML,/Wicker Wool Basket/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'place-home',slot:'attic-left',design:'wool-basket'}})}});
@@ -96,11 +96,27 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'depart'}})}});
   state=JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
   assert.equal(state.trip.route,'Orchard Lane');assert.equal(state.trip.end-state.trip.start,900000);
-  assert.equal(dom.el('postcard-route').textContent,'Orchard Lane');
+  assert.equal(dom.el('postcard-route').textContent,'Orchard Lane');assert.match(dom.el('postcard-image').innerHTML,/m5-adventure-postcards.webp/);
 
   const paired=paths.filter(x=>x.path==='/api/pages/exchange').length;
   dom=harnessDOM();globals(dom,'');await import('../dist/app.mjs?reload');await eventual(()=>!dom.el('home').hidden);
   assert.equal(paths.filter(x=>x.path==='/api/pages/exchange').length,paired);assert.ok(paths.some(x=>x.path==='/api/pages/refresh'));
+  // A separate synthetic level-six fixture in this isolated in-memory account.
+  state=JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
+  state.trip=null;state.totalXP=xpAtLevel(6);syncProgression(state);
+  d.prepare('UPDATE home_saves SET revision=revision+1,state_json=? WHERE owner_id=?').run(JSON.stringify(state),'hoot-owner');
+  await dom.document.dispatchEvent({type:'visibilitychange'});
+  if(dom.el('area-name').textContent!=='The Garden')await dom.el('room-next').onclick();
+  await eventual(()=>!dom.el('wildlife-visitor').hidden);
+  const f=wildlifeVisitor(state,'garden',now);assert.equal(dom.el('wildlife-visitor').dataset.visitor,f.id);
+  assert.match(dom.el('wildlife-visitor').innerHTML,/m5-wildlife-friends.webp/);
+  await dom.el('wildlife-visitor').onclick();
+  state=JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
+  assert.equal(state.wildlifeFriends[f.id].days,1);assert.equal(state.totalXP,xpAtLevel(6));
+  assert.ok(state.journal.some(e=>e.visitor===f.id&&e.friendMilestone==='met'));
+  if(dom.el('reward-dialog').open)await dom.el('reward-dismiss').onclick();
+  dom.el('menu-btn').onclick();await dom.el('tabs').dispatch('click',{target:{closest:()=>({dataset:{tab:'Journal'}})}});
+  assert.match(dom.el('panel').innerHTML,/Hoot’s Scrapbook · 2027/);assert.match(dom.el('panel').innerHTML,/New friends/);assert.match(dom.el('panel').innerHTML,/A new little friend/);assert.match(dom.el('panel').innerHTML,/Private conversation rewards/);
   await svc('revoke',{});await dom.document.dispatchEvent({type:'visibilitychange'});await eventual(()=>dom.el('home').hidden);
   assert.equal(dom.el('scene-art').getAttribute('src'),null);assert.equal(dom.el('panel').textContent,'');
  }finally{for(const [key,desc] of restore){if(desc)Object.defineProperty(globalThis,key,desc);else delete globalThis[key]}}

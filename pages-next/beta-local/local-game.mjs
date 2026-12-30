@@ -11,7 +11,7 @@ export function validateBackup(value,now=Date.now()){
  const s=structuredClone(value.state);
  if(s.chatEnabled||s.chatEvents?.length||Object.hasOwn(s,'owner_id')||Object.hasOwn(s,'pairedDevice'))throw Error('A cloud save cannot be restored in this local beta.');
  if(JSON.stringify(s).length>MAX||s.createdAt>now+300000||s.createdAt<0||s.inventory?.length>3000||s.journal?.length>3000||s.completedTrips?.length>10000||s.totalXP>10000000)throw Error('Unsupported backup size or dates.');
- const allowed=new Set([...Object.keys(Sim.initial(now)),'chatEnabled','chatEvents','actionReceipts','homeDecor']);
+ const allowed=new Set([...Object.keys(Sim.initial(now)),'chatEnabled','chatEvents','actionReceipts','homeDecor','wildlifeFriends']);
  if(Object.keys(s).some(k=>!allowed.has(k)))throw Error('Unknown save fields.');
  Sim.validateSave(s);
  if(s.journal.some(e=>e.type==='chat_reward'))throw Error('Cloud reward entries cannot be imported.');

@@ -199,3 +199,20 @@
 
 .scene[data-night="yes"]:not([data-area="attic"]) .home-decoration{filter:brightness(.68) saturate(.85) drop-shadow(1px 3px 2px #211b2b80)}
 .scene[data-night="yes"][data-area="attic"] .home-decoration{filter:brightness(.92) drop-shadow(1px 3px 2px #211b2b80)}
+
+
+/* M5 wildlife neighbours and the yearly, private in-game scrapbook. */
+.wildlife-visitor{position:absolute;z-index:4;left:12%;bottom:38%;width:clamp(48px,15%,103px);aspect-ratio:1;padding:0;border:0;background:none;filter:drop-shadow(1px 2px 2px #35271977);transform-origin:50% 95%;touch-action:manipulation}
+.wildlife-visitor[hidden]{display:none!important}.wildlife-visitor:focus-visible{outline:2px solid #f7d896;border-radius:30%}
+.wildlife-visitor .friend-art{width:100%;height:100%}.scene[data-area="troopers"] .wildlife-visitor{left:auto;right:12%;bottom:36%}
+.wildlife-visitor.tiny-visitor{width:clamp(37px,10%,70px);bottom:44%}
+.wildlife-visitor.visitor-wave{animation:visitor-greet .6s steps(5,end) 2}
+@keyframes visitor-greet{0%,100%{transform:translateY(0) rotate(0)}40%{transform:translateY(-8px) rotate(-5deg)}70%{transform:translateY(-3px) rotate(4deg)}}
+.home.reduced .wildlife-visitor{animation:none!important}@media(prefers-reduced-motion:reduce){.wildlife-visitor{animation:none!important}}
+.wildlife-panel{border:1px solid #947951;border-radius:13px;padding:13px;background:#3c3528;margin-top:14px}.wildlife-panel h2{margin:2px 0;color:#c9dba6}.wildlife-panel p{font-size:.82rem;line-height:1.4;color:#e4d3b1}
+.wildlife-current,.friend-card{display:grid;grid-template-columns:64px 1fr;gap:9px;align-items:center;background:#4b5133;border:1px solid #9bae75;border-radius:8px;padding:8px;margin:8px 0}.wildlife-current small,.friend-card small{display:block;color:#dacba7;font-size:.75rem;margin:3px 0}.wildlife-current button{margin-top:7px}
+.friend-card{background:#49382a;border-color:#8d704a}.friend-card p{margin:3px 0;font-size:.75rem}.friend-icon{width:64px;height:64px}.friend-locked .friend-icon{filter:saturate(.25);opacity:.8}.friend-roster{display:grid;gap:2px}.friend-card .progress{margin-top:5px}
+.postcard-photo{display:block;aspect-ratio:10/7;box-sizing:border-box;background-image:var(--postcard-image);background-size:400% 400%;background-position:var(--postcard-pos);background-repeat:no-repeat;image-rendering:pixelated;border:2px solid #c2a37b;border-radius:3px;box-shadow:0 2px 0 #33261d80;overflow:hidden}.postcard-evening{filter:brightness(.63) saturate(.9) hue-rotate(-8deg)}
+.scrapbook-cover{background:linear-gradient(125deg,#63523b,#3a4635);border:1px solid #b59d6d;box-shadow:0 3px 0 #2b281e;border-radius:14px;padding:15px;margin:3px 0 14px}.scrapbook-cover h2{font:700 1.4rem Georgia,serif;color:#f3dbab;margin:3px 0 8px}.scrapbook-cover p{line-height:1.4}.scrapbook-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.scrapbook-stats>div{background:#3b382b;border:1px solid #a28b63;padding:8px;border-radius:7px;text-align:center}.scrapbook-stats strong,.scrapbook-stats small{display:block}.scrapbook-stats strong{font-size:1.25rem;color:#f1d9a0}.scrapbook-stats small{font-size:.7rem;color:#e3d1a9}
+.scrapbook-month>h3{font:700 1rem Georgia,serif;color:#f0d7a4;border-bottom:1px solid #947b54;padding-bottom:6px}.scrapbook-page{border-left:3px solid #ba9d69;padding:12px!important;margin-bottom:6px}.scrapbook-page .postcard-photo{max-width:none;margin:10px 0 6px}.scrapbook-friend{width:78px;height:78px;float:right;margin:5px 0 4px 8px;background:#69533c;border:1px solid #a68b61;border-radius:7px}.scrapbook-home-art{display:block;width:100%;max-height:140px;object-fit:cover;object-position:center 35%;margin:8px 0;border:2px solid #b69a6b;border-radius:4px;image-rendering:pixelated}
+.conversation-history{margin-top:20px;border-top:2px solid #957c57;padding-top:10px}

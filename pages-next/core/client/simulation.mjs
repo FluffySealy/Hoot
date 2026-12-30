@@ -76,7 +76,10 @@ export const BADGES=[
   ['one-year','One Year Together','🕯️','Spend one year together.'],
   ['little-explorer','Little Explorer','🧭','Complete three different permanent routes.'],
   ['world-wanderer','World Wanderer','🗺️','Complete all eight permanent routes.'],
-  ['first-trick','First Trick','✨','Learn your first perk.']
+  ['first-trick','First Trick','✨','Learn your first perk.'],
+ ['little-neighbour','A Little Neighbour','🐦','Say hello to your first wildlife visitor.'],
+ ['garden-company','Garden Company','🌿','Meet three different wildlife friends.'],
+ ['wildlife-whisperer','Wildlife Whisperer','🦋','Meet all six wildlife friends.']
 ];
 // M5 daily rituals and actual rewards. Optional additive state; older saves
 // have no quest activation, no retroactive reward and no forced migration XP.
@@ -264,6 +267,67 @@ function validateHomeDecor(s){
  const seen=new Set();for(const [slotId,id] of Object.entries(h.placed)){const slot=slotById(slotId),d=designById(id);if(!slot||slot.kind!=='furniture'||!d||d.kind!=='furniture'||!d.areas.includes(slot.area)||!h.unlocked.includes(id)||seen.has(id))throw Error('Invalid furniture');seen.add(id);}
  for(const [slotId,pot] of Object.entries(h.pots)){const slot=slotById(slotId),d=pot&&designById(pot.design);if(!slot||slot.kind!=='plant'||!plain(pot)||Object.keys(pot).some(k=>!['design','plantedAt','wateredAt'].includes(k))||!d||d.kind!=='plant'||!d.areas.includes(slot.area)||!h.unlocked.includes(d.id)||!Number.isSafeInteger(pot.plantedAt)||pot.plantedAt<0||!(pot.wateredAt===null||Number.isSafeInteger(pot.wateredAt)&&pot.wateredAt>=pot.plantedAt&&pot.wateredAt<=pot.plantedAt+d.hours*3600000))throw Error('Invalid garden pot');}
 }
+// M5 Wildlife friends: all visitors are fictional game characters. A visit is
+// derived from shared London time, unlocked places and level, not real location.
+export const WILDLIFE_FRIENDS=Object.freeze([
+ {id:'rowan-robin',name:'Rowan',species:'Robin',level:5,areas:['garden','troopers'],art:0,description:'A bright little robin who likes the garden wall.',greeting:'Rowan chirps and lifts a tiny wing.'},
+ {id:'fern-mouse',name:'Fern',species:'Field mouse',level:6,areas:['garden','greenhouse'],art:2,description:'A curious mouse with very big ears.',greeting:'Fern gives a little wave.'},
+ {id:'moss-hedgehog',name:'Moss',species:'Hedgehog',level:8,areas:['garden','troopers'],art:4,description:'A shy, round hedgehog from the hedgerow.',greeting:'Moss smiles and uncurls a little paw.'},
+ {id:'hazel-squirrel',name:'Hazel',species:'Red squirrel',level:9,areas:['garden','troopers'],art:6,description:'A russet squirrel with a favourite acorn.',greeting:'Hazel proudly shows Hoot an acorn.'},
+ {id:'ripple-frog',name:'Ripple',species:'Frog',level:10,areas:['garden','greenhouse'],art:8,description:'A small green frog from the pond.',greeting:'Ripple stretches up and waves.'},
+ {id:'marigold-butterfly',name:'Marigold',species:'Butterfly',level:12,areas:['garden','greenhouse','troopers'],art:10,description:'A little tortoiseshell butterfly who loves flowers.',greeting:'Marigold flutters her bright wings.'}
+].map(f=>Object.freeze({...f,areas:Object.freeze(f.areas)})));
+const wildlifeById=id=>WILDLIFE_FRIENDS.find(f=>f.id===id);
+export function wildlifeVisitor(s,area,now){
+ if(s.trip||asleep(s,now)||!areaOpen(s,area)||area==='attic')return null;
+ const p=londonParts(now),minute=p.minute-420;
+ if(minute<0||minute>=840||minute%120>=100)return null;
+ const available=WILDLIFE_FRIENDS.filter(f=>f.areas.includes(area)&&(profileLevel(s).level>=f.level||Object.hasOwn(s.wildlifeFriends||{},f.id)));
+ if(!available.length)return null;
+ const day=Math.floor(Date.parse(p.date+'T00:00:00Z')/86400000),slot=Math.floor(minute/120),offset=['attic','garden','greenhouse','troopers'].indexOf(area),n=((day+slot+offset)%available.length+available.length)%available.length;
+ return available[n];
+}
+export function wildlifeView(s,area,now){
+ const current=wildlifeVisitor(s,area,now),p=londonParts(now);
+ return {current,roster:WILDLIFE_FRIENDS.map(f=>{const known=s.wildlifeFriends?.[f.id];return {...f,unlocked:!!known||profileLevel(s).level>=f.level&&f.areas.some(a=>areaOpen(s,a)),days:known?.days||0,firstAt:known?.firstAt??null,lastAt:known?.lastAt??null,greetedToday:known?.lastDay===p.date,friendship:!known?'Not met yet':known.days>=7?'Little friend':known.days>=3?'Familiar face':'Just met'}})};
+}
+export function greetWildlife(s,area,id,now){
+ const f=wildlifeVisitor(s,area,now);
+ if(!f||f.id!==id)return {ok:false,reason:'That little visitor has wandered off for now.'};
+ const day=londonParts(now).date,prior=s.wildlifeFriends?.[id];
+ if(prior&&day<=prior.lastDay)return {ok:true,first:false,counted:false,greeting:f.greeting,days:prior.days};
+ s.wildlifeFriends??={};const first=!prior,record=prior||{firstAt:now,firstArea:area,days:0};
+ record.lastAt=now;record.lastArea=area;record.lastDay=day;record.days++;s.wildlifeFriends[id]=record;
+ const milestone=first?'met':record.days===3?'familiar':record.days===7?'friend':null;
+ if(milestone){
+  const where={garden:'the Garden',greenhouse:'the Greenhouse',troopers:'Troopers Hill'}[area];
+  const title=first?'A new little friend: '+f.name:milestone==='familiar'?'A familiar face: '+f.name:'A little friendship: '+f.name;
+  const body=first?'Hoot said hello to '+f.name+' the '+f.species.toLowerCase()+' in '+where+'. '+f.greeting:'Hoot and '+f.name+' have greeted each other on '+record.days+' different days.';
+  journal(s,'friend',title,body,now);s.journal[0].visitor=id;s.journal[0].friendMilestone=milestone;
+ }
+ const count=Object.keys(s.wildlifeFriends).length;if(count>=1)badge(s,'little-neighbour',now);if(count>=3)badge(s,'garden-company',now);if(count>=WILDLIFE_FRIENDS.length)badge(s,'wildlife-whisperer',now);
+ return {ok:true,first,counted:true,greeting:f.greeting,days:record.days,milestone};
+}
+function validateWildlife(s){
+ const f=s.wildlifeFriends;if(f===undefined)return;
+ if(!f||typeof f!=='object'||Array.isArray(f)||Object.keys(f).length>WILDLIFE_FRIENDS.length)throw Error('Invalid wildlife friendships');
+ for(const [id,r] of Object.entries(f)){const d=wildlifeById(id);if(!d||!r||typeof r!=='object'||Array.isArray(r)||Object.keys(r).some(k=>!['firstAt','firstArea','lastAt','lastArea','lastDay','days'].includes(k))||!Number.isSafeInteger(r.firstAt)||r.firstAt<0||!Number.isSafeInteger(r.lastAt)||r.lastAt<r.firstAt||!d.areas.includes(r.firstArea)||!d.areas.includes(r.lastArea)||!isDay(r.lastDay)||r.lastDay!==londonParts(r.lastAt).date||!Number.isSafeInteger(r.days)||r.days<1||r.days>Math.floor((Date.parse(r.lastDay+'T00:00:00Z')-Date.parse(londonParts(r.firstAt).date+'T00:00:00Z'))/86400000)+1)throw Error('Invalid wildlife friendship record');}
+}
+// Yearly scrapbook: render only actually recorded game events. Private chat
+// reward history stays separate and is never counted in this year-in-review.
+const recordedGameJournal=s=>(s.journal||[]).filter(e=>e&&e.type!=='chat_reward'&&Number.isFinite(Date.parse(e.at)));
+export function scrapbookYears(s,now){
+ const current=Number(londonParts(now).date.slice(0,4));
+ return [...new Set([current,...recordedGameJournal(s).map(e=>Number(londonParts(Date.parse(e.at)).date.slice(0,4)))])].sort((a,b)=>b-a);
+}
+export function yearlyScrapbook(s,year,now){
+ const years=scrapbookYears(s,now);if(!years.includes(year))year=years[0];
+ const rows=recordedGameJournal(s).map(e=>({entry:e,date:londonParts(Date.parse(e.at)).date})).filter(x=>Number(x.date.slice(0,4))===year);
+ const months=[];for(const {entry,date} of rows){const key=date.slice(0,7);let m=months.find(x=>x.key===key);if(!m){m={key,entries:[]};months.push(m)}m.entries.push(entry)}
+ months.sort((a,b)=>b.key.localeCompare(a.key));for(const m of months)m.entries.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+ const full=rows.filter(x=>x.entry.postcard?.full===true),recalled=rows.filter(x=>x.entry.postcard?.full===false),places=new Set(full.map(x=>{const r=routeInfo(x.entry.postcard.route);return r?.seasonId||r?.id}).filter(Boolean)),friends=new Set(rows.filter(x=>x.entry.type==='friend'&&x.entry.friendMilestone==='met'&&wildlifeById(x.entry.visitor)).map(x=>x.entry.visitor));
+ return {year,years,months,entries:rows.length,finished:full.length,recalled:recalled.length,places:places.size,newFriends:friends.size};
+}
 export function xpAtLevel(level){let sum=0;for(let l=1;l<level;l++)sum+=levelCost(l);return sum}
 export function levelInfo(total,floor=1){
  let level=1,remaining=Math.max(0,total),next=levelCost(1);
@@ -378,4 +442,4 @@ export function syncFavourites(s){let changed=false;if(!s.activeDays){s.activeDa
 function validTrip(t){if(!Number.isFinite(t.start)||!Number.isFinite(t.end)||!SKILLS.includes(t.skill)||!ALL_FRUIT.includes(t.fruit))return false;if(t.ruleVersion===1)return FRUIT.includes(t.fruit)&&t.route==='Garden Gate'&&t.end===t.start+300000&&ROUTE_POOL.includes(t.standard)&&ROUTE_POOL.includes(t.final);const r=routeInfo(t.routeId);return t.ruleVersion===2&&r?.name===t.route&&r.fruitPool.includes(t.fruit)&&r.id!=='garden-gate'&&t.end===t.start+r.minutes*60000&&t.baseXP===r.xp&&t.practicePoints===r.practice&&routeSkills(r).includes(t.skill)&&r.pool.includes(t.standard)&&(r.pool.includes(t.final)||r.seasonalPool?.includes(t.final))&&(!r.season||t.seasonEdition===r.edition&&isSeasonOpen(r,t.start))&&['Common','Uncommon'].includes(ITEMS[t.standard]?.rarity)}
 export function validateSave(s){if(!s||s.version!==SAVE_VERSION||!Number.isFinite(s.createdAt)||!Number.isSafeInteger(s.totalXP)||s.totalXP<0||!Number.isSafeInteger(s.nextId)||s.nextId<1||!Array.isArray(s.inventory)||!Array.isArray(s.journal)||!Array.isArray(s.completedTrips)||!s.badges||!s.skills||!s.interests||!s.settings)throw new Error('Unsupported or damaged Hoot save');if(s.progressionVersion!==undefined&&(s.progressionVersion!==2||!Number.isSafeInteger(s.earnedLevelFloor)||s.earnedLevelFloor<1||s.earnedLevelFloor>10000||!Array.isArray(s.unlockedAreas)||s.unlockedAreas.some(x=>!Object.hasOwn(AREA_LEVELS,x))||new Set(s.unlockedAreas).size!==s.unlockedAreas.length))throw Error('Invalid progression metadata');const ids=new Set();for(const i of s.inventory){if(!i||typeof i.instanceId!=='string'||ids.has(i.instanceId)||typeof i.itemId!=='string'||typeof i.receivedAt!=='string'||!i.days||!['play','bed','trip'].every(k=>Array.isArray(i.days[k])))throw new Error('Invalid item instance');ids.add(i.instanceId)}for(const k of SKILLS)if(!Number.isSafeInteger(s.skills[k])||s.skills[k]<1)throw new Error('Invalid skill');for(const k of ['energy','happiness','affection','fullness','curiosity','luck','bond'])if(!Number.isFinite(s[k])||s[k]<0)throw new Error('Invalid stat');if(s.perks!==undefined&&(!Array.isArray(s.perks)||new Set(s.perks).size!==s.perks.length||s.perks.some(id=>!PERKS.some(p=>p.id===id))))throw Error('Invalid learned perks');if(s.activeDays!==undefined&&(!Array.isArray(s.activeDays)||s.activeDays.length>30||s.activeDays.some(x=>typeof x!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x))))throw Error('Invalid active days');if(s.routeVisits!==undefined&&(!s.routeVisits||typeof s.routeVisits!=='object'||Array.isArray(s.routeVisits)||Object.entries(s.routeVisits).some(([k,v])=>!routeInfo(k)||!Number.isSafeInteger(v)||v<1)))throw Error('Invalid route visits');if(s.worn!==undefined&&(!s.worn||typeof s.worn!=='object'||Array.isArray(s.worn)||OUTFIT_SLOTS.filter(k=>k!=='hat').some(k=>s.worn[k]!==null&&s.worn[k]!==undefined&&ITEMS[itemById(s,s.worn[k])?.itemId]?.kind!==k)))throw Error('Invalid outfit');if(s.snackCount!==undefined&&(!Number.isSafeInteger(s.snackCount)||s.snackCount<0))throw Error('Invalid snack count');if(s.preferenceDays!==undefined){if(!s.preferenceDays||typeof s.preferenceDays!=='object'||Array.isArray(s.preferenceDays)||Object.entries(s.preferenceDays).some(([kind,values])=>!['fruit','route'].includes(kind)||!values||typeof values!=='object'||Array.isArray(values)||Object.entries(values).some(([id,days])=>!(kind==='fruit'?ITEMS[id]?.kind==='fruit':routeInfo(id))||!Array.isArray(days)||days.length>30||new Set(days).size!==days.length||days.some(d=>typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d)))))throw Error('Invalid preferences')}
  if(s.preferenceCounts!==undefined){if(!s.preferenceCounts||typeof s.preferenceCounts!=='object'||Array.isArray(s.preferenceCounts)||Object.entries(s.preferenceCounts).some(([kind,values])=>!['fruit','route'].includes(kind)||!values||typeof values!=='object'||Array.isArray(values)||Object.entries(values).some(([id,count])=>!(kind==='fruit'?ITEMS[id]?.kind==='fruit':routeInfo(id))||!Number.isSafeInteger(count)||count<0)))throw Error('Invalid preference counts')}
- if(s.pinnedItems!==undefined&&(!Array.isArray(s.pinnedItems)||new Set(s.pinnedItems).size!==s.pinnedItems.length||s.pinnedItems.some(id=>typeof id!=='string')))throw Error('Invalid pinned items');if(s.pinnedBadges!==undefined&&(!Array.isArray(s.pinnedBadges)||new Set(s.pinnedBadges).size!==s.pinnedBadges.length||s.pinnedBadges.some(id=>!BADGES.some(b=>b[0]===id))))throw Error('Invalid pinned badges');if(s.outfitPresets!==undefined&&(!Array.isArray(s.outfitPresets)||s.outfitPresets.length>5||s.outfitPresets.some(o=>!o||typeof o.id!=='string'||typeof o.name!=='string'||!o.name.trim()||o.name.length>36||!validOutfit(s,o.slots))||new Set(s.outfitPresets.map(o=>o.id)).size!==s.outfitPresets.length))throw Error('Invalid saved outfits');if(s.stitchingMaterials!==undefined&&(!Number.isSafeInteger(s.stitchingMaterials)||s.stitchingMaterials<0))throw Error('Invalid materials');if(s.journal.some(e=>!e||e.note!==undefined&&(typeof e.note!=='string'||e.note.length>500)||e.postcard!==undefined&&(!e.postcard||!routeInfo(e.postcard.route)||typeof e.postcard.full!=='boolean'||!Number.isFinite(Date.parse(e.postcard.departedAt))||!Number.isFinite(Date.parse(e.postcard.returnedAt)))))throw Error('Invalid scrapbook entry');if(s.trip&&!validTrip(s.trip))throw new Error('Invalid trip');validateDailyRewards(s);validateHomeDecor(s);return s;}
+ if(s.pinnedItems!==undefined&&(!Array.isArray(s.pinnedItems)||new Set(s.pinnedItems).size!==s.pinnedItems.length||s.pinnedItems.some(id=>typeof id!=='string')))throw Error('Invalid pinned items');if(s.pinnedBadges!==undefined&&(!Array.isArray(s.pinnedBadges)||new Set(s.pinnedBadges).size!==s.pinnedBadges.length||s.pinnedBadges.some(id=>!BADGES.some(b=>b[0]===id))))throw Error('Invalid pinned badges');if(s.outfitPresets!==undefined&&(!Array.isArray(s.outfitPresets)||s.outfitPresets.length>5||s.outfitPresets.some(o=>!o||typeof o.id!=='string'||typeof o.name!=='string'||!o.name.trim()||o.name.length>36||!validOutfit(s,o.slots))||new Set(s.outfitPresets.map(o=>o.id)).size!==s.outfitPresets.length))throw Error('Invalid saved outfits');if(s.stitchingMaterials!==undefined&&(!Number.isSafeInteger(s.stitchingMaterials)||s.stitchingMaterials<0))throw Error('Invalid materials');if(s.journal.some(e=>!e||e.note!==undefined&&(typeof e.note!=='string'||e.note.length>500)||e.postcard!==undefined&&(!e.postcard||!routeInfo(e.postcard.route)||typeof e.postcard.full!=='boolean'||!Number.isFinite(Date.parse(e.postcard.departedAt))||!Number.isFinite(Date.parse(e.postcard.returnedAt)))))throw Error('Invalid scrapbook entry');if(s.trip&&!validTrip(s.trip))throw new Error('Invalid trip');validateDailyRewards(s);validateHomeDecor(s);validateWildlife(s);if(s.journal.some(e=>e.visitor!==undefined&&(e.type!=='friend'||!wildlifeById(e.visitor)||!['met','familiar','friend'].includes(e.friendMilestone))))throw Error('Invalid wildlife memory');return s;}
