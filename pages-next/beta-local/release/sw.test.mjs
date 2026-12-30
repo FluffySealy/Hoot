@@ -1,0 +1,26 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {webcrypto} from 'node:crypto';
+import {runInNewContext} from 'node:vm';
+import {resolve} from 'node:path';
+const dir=process.env.HOOT_BETA_TEST_DIR;if(!dir)throw Error('Build a fixture shell first.');
+async function sandbox({corrupt=null}={}){
+ const handlers={},cached=new Map(),scope='https://local-test.example/beta/';
+ const old='hoot-private-local-beta-'+encodeURIComponent(scope)+'-previous';cached.set(old,new Map([['old','old']]));
+ const outside='hoot-private-local-beta-'+encodeURIComponent('https://local-test.example/stable/')+'-previous';cached.set(outside,new Map());
+ const stores={async open(name){if(!cached.has(name))cached.set(name,new Map());const c=cached.get(name);return{async put(url,r){c.set(new URL(url,scope).href,r)},async match(url){return c.get(new URL(typeof url==='string'?url:url.url,scope).href)}}},async delete(name){return cached.delete(name)},async keys(){return [...cached.keys()]}};
+ const self={registration:{scope},location:{origin:'https://local-test.example'},clients:{async claim(){}},addEventListener(n,fn){handlers[n]=fn}};
+ const fetch=async url=>{const f=new URL(typeof url==='string'?url:url.url,scope).pathname.slice('/beta/'.length);let bytes=await readFile(resolve(dir,f));if(f===corrupt)bytes=Buffer.concat([bytes,Buffer.from('\nmodified')]);return new Response(bytes,{status:200})};
+ runInNewContext(await readFile(resolve(dir,'sw.js'),'utf8'),{self,caches:stores,fetch,URL,Response,Uint8Array,crypto:webcrypto,Promise,Set,Array,Error});
+ async function event(kind,extra={}){let promise;handlers[kind]({...extra,waitUntil(p){promise=p},respondWith(p){promise=p}});return await promise}
+ return {event,cached,old,outside,scope};
+}
+test('new exact generation installs fully, preserves previous until activation and other scope always',async()=>{
+ const x=await sandbox();await x.event('install');assert.ok(x.cached.has(x.old));assert.ok(x.cached.has(x.outside));assert.equal(x.cached.size,3);
+ await x.event('activate');assert.ok(!x.cached.has(x.old));assert.ok(x.cached.has(x.outside));assert.equal(x.cached.size,2);
+ const res=await x.event('fetch',{request:{method:'GET',url:x.scope,mode:'navigate'}});assert.equal(res.status,200);assert.match(await res.text(),/Hoot/);
+});
+test('changed served HTML fails closed; prior active release remains',async()=>{
+ const x=await sandbox({corrupt:'index.html'});await assert.rejects(x.event('install'),/Mixed or corrupt update/);assert.ok(x.cached.has(x.old));assert.ok(x.cached.has(x.outside));assert.equal(x.cached.size,2);
+});
