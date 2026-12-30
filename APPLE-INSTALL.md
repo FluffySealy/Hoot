@@ -1,6 +1,6 @@
 # Install Hoot on iPhone or iPad
 
-The current Apple beta (0.5.0-beta.10 at the time of this review) is an account-free, installable **Safari web app (PWA)**. It does not need an Apple Developer subscription, a ChatGPT login, TestFlight, or an App Store download. There is no signed native iOS IPA yet.
+The current Apple beta (0.5.0-beta.11 at the time of this review) is an account-free, installable **Safari web app (PWA)**. It does not need an Apple Developer subscription, a ChatGPT login, TestFlight, or an App Store download. There is no signed native iOS IPA yet.
 
 ## Install
 1. On your iPhone or iPad, open [Hoot Offline Home](https://hoot-offline-home.humanelatch6.chatgpt.site/) in **Safari** while connected to the internet.
