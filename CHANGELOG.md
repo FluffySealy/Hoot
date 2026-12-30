@@ -41,3 +41,11 @@ M5 daily quests/login reward rituals, reward receipt popup, feather particles, h
 
 ### Device acceptance — 30 December 2026
 - Owner confirmed the beta.2 → beta.4 signed Android APK installed as an in-place update and retained existing game progress. First real Android save-continuity acceptance gate passed; native export/restore and Safari Home Screen/airplane-mode testing are separate pending checks.
+
+## 2026-12-30 — M5.1 cottage soundtrack (beta source)
+- Added original CC0 soft piano loop, "Reaching Mid-dream" by rosko vair. Creator and license credited in the bundled notice and Settings. Locally bundled ~779 KB MP3 with crossfaded loop; no streaming or copyrighted film music.
+- Shared renderer loads the soundtrack only following a permitted interaction, loops while visible, pauses when hidden, independent mute/volume persists locally. Local PWA includes the music, notice and controller in the versioned, verified offline shell; Pages and native use the same controller. No gameplay state/schema or XP change.
+- Tests verify gesture gating, continuous loop, mute/resume, saved preference, asset presence and offline cache. Release publication pending; existing beta.4 remains stable until M5 beta is built and verified.
+
+### Standalone web beta 0.5.0-beta.1 — 30 December 2026
+- Published public PWA at the existing install URL, built from beta source 9b517996b18191ef9845db804af5f7c74932a574. The live manifest, music asset, controller, app, SW, offline shell and notice matched their release SHA-256 values after edge propagation. 51 core tests passed (one optional browser test skipped) and all 12 local/cache tests passed. Managed preview timed out, so actual device audio playback remains to be checked. No cloud save, schema, credentials or native signing changed. Signed Android beta.4 remains current; do not publish a replacement signed APK until the same signing identity is available.
