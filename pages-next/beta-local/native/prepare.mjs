@@ -3,13 +3,13 @@ import {resolve,join} from 'node:path';
 import {build} from 'esbuild';
 import {verifyManifest,writeManifest} from '../release/manifest.mjs';
 const [input,mode]=process.argv.slice(2);
-if(!input||!['owner-local','ci-fixture'].includes(mode))throw Error('Specify verified input and owner-local or ci-fixture.');
+if(!input||!['owner-local','ci-fixture','owner-skeleton'].includes(mode))throw Error('Specify verified input and owner-local, ci-fixture or owner-skeleton.');
 const m=await verifyManifest(input,{audience:mode==='owner-local'?'owner-private':'ci-fixture',target:'local-pwa'});
 // Platform projects are generated from pinned dependencies for each build.
 await rm('android',{recursive:true,force:true});await rm('ios',{recursive:true,force:true});
 const config=JSON.parse(await readFile('capacitor.config.json','utf8'));config.appId=mode==='ci-fixture'?'com.hoot.localbeta.fixture':'com.hoot.localbeta';config.appName=mode==='ci-fixture'?'Hoot CI Fixture':'Hoot Beta';if(config.server.url||config.server.allowNavigation)throw Error('Native app cannot load remote game code.');await writeFile('capacitor.config.json',JSON.stringify(config,null,2)+'\n');
 const out=resolve('www');await rm(out,{recursive:true,force:true});await cp(input,out,{recursive:true});
-await rm(join(out,'sw.js'));await rm(join(out,'manifest.webmanifest'));
+await rm(join(out,'sw.js'));await rm(join(out,'offline-shell.json'));await rm(join(out,'manifest.webmanifest'));
 // Packaged WebView does not register service workers or load a remote URL.
 let app=await readFile(join(out,'app.mjs'),'utf8');const check="if(globalThis.Capacitor?.isNativePlatform?.())";if(!app.includes(check))throw Error('Native guard missing');
 app=app.replace(check,'if(true)');

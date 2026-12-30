@@ -1,7 +1,14 @@
 {
   "schema": 1,
   "channel": "beta",
-  "ownerAndroid": null,
+  "ownerAndroid": {
+    "version": "0.4.5-beta.2",
+    "appId": "com.hoot.localbeta",
+    "delivery": "private-owner",
+    "commit": "8f389e81bdda6d7cd9de1f8e6cf7b4ed6dfeded7",
+    "saveSchema": 1,
+    "sha256": "b99ccd3dd94c6fbbb1d6a0397a191c767d2a332cf19c070afa5d20a09dbbecee"
+  },
   "publicAndroid": null,
   "ios": null
 }
