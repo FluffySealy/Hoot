@@ -354,3 +354,6 @@
 
 /* One complete character cel. Hat, body and boots cannot move independently. */
 .owl-body #owl-img.whole-fern{top:-30.769230769%;bottom:0;left:0;right:0;background-image:url("assets/m5-fern-complete.webp");background-size:800% 900%;image-rendering:pixelated;clip-path:none}
+
+/* Whole-character wardrobe selector: the miniatures use the same live atlas. */
+.outfit-versions{display:grid;gap:8px}.outfit-version{display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px;align-items:center;border:1px solid #84694c;background:#34291f;border-radius:12px;padding:8px}.outfit-version>div{display:flex;flex-direction:column;align-items:flex-start;gap:5px}.outfit-version small{font-size:.72rem;color:#d4c1a0}.outfit-minisprite{display:block;width:64px;height:91px;background-position:0 0;background-size:800% 900%;background-repeat:no-repeat;image-rendering:pixelated}.outfit-minisprite.classic{height:69px;background-image:var(--hoot-atlas,none)}.outfit-minisprite.fern{background-image:url("assets/m5-fern-complete.webp")}
