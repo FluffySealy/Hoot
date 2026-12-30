@@ -1,0 +1,56 @@
+name: Hoot Pages (publish reviewed frontend)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type PUBLISH-HOOT to publish the reviewed code-only frontend
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: hoot-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'PUBLISH-HOOT'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    defaults:
+      run:
+        working-directory: pages-next
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Synthetic tests
+        run: node --test --test-concurrency=1 test/*.test.mjs
+      - name: Build only allowlisted frontend files
+        env:
+          # This is the PUBLIC API hostname, not a private Site address/secret.
+          HOOT_API_ORIGIN: https://hoot-home-api.developmentconnor.workers.dev
+          HOOT_PAGES_RELEASE_APPROVED: 'yes'
+        run: node scripts/build-pages.mjs
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: pages-next/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

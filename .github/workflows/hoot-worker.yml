@@ -1,0 +1,48 @@
+name: Hoot Worker (verify or deploy)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify existing resource, or upload and deploy reviewed code
+        type: choice
+        options: [verify, deploy]
+        default: verify
+        required: true
+      confirmation:
+        description: For deploy only, type DEPLOY-HOOT
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: hoot-worker-production
+  cancel-in-progress: false
+jobs:
+  worker:
+    # Default branch only. No pull request, branch push, fork or schedule deploy.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: pages-next
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Regenerate exact reviewed bundle and test
+        run: |
+          node scripts/bundle-worker.mjs
+          git diff --exit-code -- worker/bundle.mjs
+          node --test --test-concurrency=1 test/bundle.test.mjs test/gateway.test.mjs test/deploy-worker.test.mjs
+      - name: Verify or deploy only this existing Worker
+        env:
+          HOOT_WORKER_DEPLOY_TOKEN: ${{ secrets.HOOT_WORKER_DEPLOY_TOKEN }}
+          HOOT_CLOUDFLARE_ACCOUNT_ID: ${{ vars.HOOT_CLOUDFLARE_ACCOUNT_ID }}
+          HOOT_EXPECTED_D1_ID: ${{ vars.HOOT_EXPECTED_D1_ID }}
+          HOOT_DEPLOY_MODE: ${{ inputs.mode }}
+          HOOT_DEPLOY_CONFIRM: ${{ inputs.confirmation }}
+        run: node scripts/deploy-worker.mjs
