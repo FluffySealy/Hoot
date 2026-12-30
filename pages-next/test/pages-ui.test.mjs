@@ -44,7 +44,7 @@ test('actual Pages UI: anonymous gate, one-time pairing, all protected art, clou
    try{
     const req=route.request(),url=new URL(req.url());
     if(url.origin===ORIGIN){
-     const name=url.pathname==='/Hoot/'?'index.html':url.pathname.slice('/Hoot/'.length);if(!/^[a-zA-Z0-9_.-]+$/.test(name)&&!/^assets\/(sfx-bank\.mp3|m4-(wear-refresh-[123]|toy-refresh|fruit-refresh)\.webp)$/.test(name))return route.abort();
+     const name=url.pathname==='/Hoot/'?'index.html':url.pathname.slice('/Hoot/'.length);if(!/^[a-zA-Z0-9_.-]+$/.test(name)&&!/^assets\/(sfx-bank\.mp3|m4-(wear-refresh-[123]|toy-refresh|fruit-refresh)\.webp|m5-home-studio\.webp)$/.test(name))return route.abort();
      const content=readFileSync(new URL('../dist/'+name,import.meta.url));const type=name.endsWith('.mjs')?'text/javascript':name.endsWith('.css')?'text/css':name.endsWith('.mp3')?'audio/mpeg':name.endsWith('.webp')?'image/webp':'text/html';return route.fulfill({status:200,contentType:type,body:content});
     }
     if(url.origin===BACKEND){

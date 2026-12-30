@@ -49,6 +49,17 @@ test('real local action crosses a level, creates honest unlock receipt and survi
  const store=memory(),g=makeLocalGame({store,clock:()=>t});const old=Sim.initial(t);old.totalXP=Sim.xpAtLevel(5)-2;old.daily=null;delete old.rewardReceipts;Sim.syncProgression(old);
  const restored=(await json(g,'/api/local-restore',{method:'POST',body:makeBackup(old)})).data.state;assert.equal(Sim.pendingRewards(restored).length,0);
  await action(g,act('pet'));const state=(await json(g,'/api/save')).data.state;const growth=Sim.pendingRewards(state).find(r=>r.type==='growth');
- assert.equal(growth.ref,'5');assert.deepEqual(growth.areas,['garden']);assert.equal(growth.xp,0);
+ assert.equal(growth.ref,'5');assert.deepEqual(growth.areas,['garden']);assert.deepEqual(growth.decor,['watering-can','lavender']);assert.equal(growth.xp,0);
  const clone=validateBackup(makeBackup(state),t);assert.deepEqual(clone.rewardReceipts,state.rewardReceipts);assert.equal((await json(g,'/api/save')).data.state.totalXP,Sim.xpAtLevel(5));
+});
+
+test('M5 furniture and plant choices persist across restart/offline backup, concurrent taps cannot double water',async()=>{
+ const store=memory();let now=t,g=makeLocalGame({store,clock:()=>now});const old=Sim.initial(now);old.totalXP=Sim.xpAtLevel(6);Sim.syncProgression(old);await json(g,'/api/local-restore',{method:'POST',body:makeBackup(old)});
+ await action(g,act('place_decor',{slot:'attic-left',design:'wool-basket'}));await action(g,act('plant_bed',{slot:'garden-pot',design:'lavender'}));now+=30*60000;
+ const other=makeLocalGame({store,clock:()=>now});const water=await Promise.all([action(g,act('water_bed',{slot:'garden-pot'})),action(other,act('water_bed',{slot:'garden-pot'}))]);assert.equal(water.filter(x=>x.data.result.ok).length,1);
+ const state=(await json(g,'/api/save')).data.state,backup=makeBackup(state);now+=2*3600000;
+ const reloaded=makeLocalGame({store,clock:()=>now});const after=(await json(reloaded,'/api/save')).data.state;
+ assert.equal(after.totalXP,old.totalXP);assert.deepEqual(after.inventory,old.inventory);assert.equal(Sim.gardenView(after,'garden-pot',now).stage,'bloom');
+ const newInstall=makeLocalGame({store:memory(),clock:()=>now});const restored=await json(newInstall,'/api/local-restore',{method:'POST',body:backup});
+ assert.equal(restored.status,200);assert.deepEqual(restored.data.state.homeDecor,after.homeDecor);assert.equal(Sim.gardenView(restored.data.state,'garden-pot',now).stage,'bloom');
 });

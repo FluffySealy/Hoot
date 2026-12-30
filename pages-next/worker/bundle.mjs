@@ -114,9 +114,9 @@ function openDaily(s,now){
  const plan=planForDay(s,day),history=priorLoginHistory(s);
  s.daily={day,plan,loginClaimed:false,loginDays:s.daily?.loginDays||0,loginHistory:history,counts:Object.fromEntries(plan.map(id=>[id,0]))};return true;
 }
-function addReceipt(s,{id,type,ref,xp:amount=0,items=[],skill=null,points=0,full=null,areas,fromLevel},now){
+function addReceipt(s,{id,type,ref,xp:amount=0,items=[],skill=null,points=0,full=null,areas,fromLevel,decor},now){
  s.rewardReceipts??=[];if(s.rewardReceipts.some(r=>r.id===id))return;
- s.rewardReceipts.push({id,type,ref,xp:amount,items,skill,points,full,at:iso(now),acknowledged:false,...(areas?{areas}:{} ),...(fromLevel!==undefined?{fromLevel}:{} )});
+ s.rewardReceipts.push({id,type,ref,xp:amount,items,skill,points,full,at:iso(now),acknowledged:false,...(areas?{areas}:{} ),...(fromLevel!==undefined?{fromLevel}:{} ),...(decor?.length?{decor}:{} )});
  if(s.rewardReceipts.length>64){
   const drop=s.rewardReceipts.findIndex(r=>r.acknowledged);s.rewardReceipts.splice(drop<0?0:drop,1);
  }
@@ -148,12 +148,13 @@ function visitScene(s,area,now){
 function progressSnapshot(s){
  const level=Math.max(profileLevel(s).level,s.progressionVersion===2?1:legacyLevel(s.totalXP));
  const areas=new Set([...(s.unlockedAreas||[]),...Object.entries(AREA_LEVELS).filter(([,v])=>v<=level).map(([id])=>id),...(s.progressionVersion!==2&&level>=2?['garden']:[]),...(s.progressionVersion!==2&&level>=4?['greenhouse']:[])]);
- return {xp:s.totalXP,level,areas:[...areas]};
+ return {xp:s.totalXP,level,areas:[...areas],decor:[...new Set([...(s.homeDecor?.unlocked||[]),...eligibleDecor(s)])]};
 }
 function recordGrowth(s,before,now){
  const level=profileLevel(s).level;if(s.totalXP<=before.xp||level<=before.level)return;
  const areas=(s.unlockedAreas||[]).filter(id=>!before.areas.includes(id));
- addReceipt(s,{id:'growth:level-'+level,type:'growth',ref:String(level),areas,fromLevel:before.level},now);
+ const decor=eligibleDecor(s).filter(id=>!(before.decor||[]).includes(id));
+ addReceipt(s,{id:'growth:level-'+level,type:'growth',ref:String(level),areas,fromLevel:before.level,decor},now);
 }
 function validateDailyRewards(s){
  if(s.daily!==undefined&&s.daily!==null){
@@ -170,7 +171,7 @@ function validateDailyRewards(s){
   if(r.type==='quest'){if(!q||!isDay(day)||r.id!=='quest:'+day+':'+q.id||r.xp!==q.xp||r.items.length||r.skill!==null||r.points||r.full!==null)throw Error('Invalid quest receipt')}
   else if(r.type==='login'){if(!isDay(r.ref)||r.id!=='login:'+r.ref||r.xp!==DAILY_LOGIN_XP||r.items.join()!=='apple'||r.skill!==null||r.points||r.full!==null)throw Error('Invalid login receipt')}
   else if(r.type==='badge'){if(!BADGES.some(b=>b[0]===r.ref)||r.id!=='badge:'+r.ref||r.xp||r.items.length||r.skill!==null||r.points||r.full!==null)throw Error('Invalid badge receipt')}
-  else if(r.type==='growth'){const l=Number(r.ref);if(!Number.isSafeInteger(l)||l<2||l>10000||r.id!=='growth:level-'+l||(r.fromLevel!==undefined&&(!Number.isSafeInteger(r.fromLevel)||r.fromLevel<1||r.fromLevel>=l))||r.xp||r.items.length||r.skill!==null||r.points||r.full!==null||!Array.isArray(r.areas)||new Set(r.areas).size!==r.areas.length||r.areas.some(id=>!Object.hasOwn(AREA_LEVELS,id)||AREA_LEVELS[id]>l))throw Error('Invalid level receipt')}
+  else if(r.type==='growth'){const l=Number(r.ref);if(!Number.isSafeInteger(l)||l<2||l>10000||r.id!=='growth:level-'+l||(r.fromLevel!==undefined&&(!Number.isSafeInteger(r.fromLevel)||r.fromLevel<1||r.fromLevel>=l))||r.xp||r.items.length||r.skill!==null||r.points||r.full!==null||!Array.isArray(r.areas)||new Set(r.areas).size!==r.areas.length||r.areas.some(id=>!Object.hasOwn(AREA_LEVELS,id)||AREA_LEVELS[id]>l)||r.decor!==undefined&&(!Array.isArray(r.decor)||new Set(r.decor).size!==r.decor.length||r.decor.some(id=>!designById(id)||designById(id).level>l)))throw Error('Invalid level receipt')}
   else if(r.type==='adventure'){if(!routeInfo(r.ref)||!/^trip:trip-\d+$/.test(r.id)||typeof r.full!=='boolean'||r.full!==(r.skill!==null)||(!r.full&&r.points!==0)||(r.full&&r.points<1))throw Error('Invalid adventure receipt')}
   else throw Error('Unknown reward receipt');
  }
@@ -187,6 +188,84 @@ function asleep(s,now){const m=londonParts(now).minute;return !s.trip&&(m>=1350|
 // earned levels/areas are retained. No synthetic XP is added by migration.
 const AREA_LEVELS=Object.freeze({attic:1,garden:5,greenhouse:10,troopers:15});
 function levelCost(level){return 100+20*(level-1)+5*(level-1)*(level-2)}
+// M5 home studio: cosmetic rewards, two independent growing pots. No XP,
+// inventory consumption, penalties, or new currency from changing decoration.
+const DECOR_SLOTS=Object.freeze([
+ {id:'attic-left',area:'attic',label:'Left corner',kind:'furniture'},
+ {id:'attic-right',area:'attic',label:'Right corner',kind:'furniture'},
+ {id:'garden-left',area:'garden',label:'Garden nook',kind:'furniture'},
+ {id:'garden-pot',area:'garden',label:'Garden pot',kind:'plant'},
+ {id:'greenhouse-left',area:'greenhouse',label:'Greenhouse nook',kind:'furniture'},
+ {id:'greenhouse-pot',area:'greenhouse',label:'Greenhouse pot',kind:'plant'}
+].map(Object.freeze));
+const HOME_DESIGNS=Object.freeze([
+ {id:'wool-basket',name:'Wicker Wool Basket',level:2,areas:['attic'],kind:'furniture',art:0,description:'A few balls of yarn, a little lace and a soft gingham blanket.'},
+ {id:'fern-footstool',name:'Fern Footstool',level:4,areas:['attic'],kind:'furniture',art:1,description:'Carved wood and embroidered fern leaves.'},
+ {id:'amber-lantern',name:'Amber Lantern',level:6,areas:['attic','greenhouse','garden'],kind:'furniture',art:2,description:'A brass lantern with an amber glow.'},
+ {id:'walnut-chest',name:'Walnut Keepsake Chest',level:12,areas:['attic'],kind:'furniture',art:3,description:'A carved wooden chest for little treasures.'},
+ {id:'moss-birdbath',name:'Mossy Birdbath',level:8,areas:['garden'],kind:'furniture',art:4,description:'A stone bath to welcome fluttering visitors.'},
+ {id:'garden-bench',name:'Wildwood Bench',level:13,areas:['garden'],kind:'furniture',art:5,description:'A weathered oak bench with moss and carved sides.'},
+ {id:'watering-can',name:'Daisy Watering Can',level:5,areas:['garden','greenhouse'],kind:'furniture',art:6,description:'A painted green can with a brass spout.'},
+ {id:'seed-tray',name:'Brass Seed Tray',level:11,areas:['greenhouse'],kind:'furniture',art:14,description:'A tiny compartmented tray for seeds.'},
+ {id:'daisy-planter',name:'Cream Daisy Planter',level:9,areas:['attic','garden','greenhouse'],kind:'furniture',art:15,description:'A hand-painted ceramic pot of daisies.'},
+ {id:'lavender',name:'English Lavender',level:5,areas:['garden','greenhouse'],kind:'plant',art:10,hours:2,description:'A fragrant spray of purple flowers.'},
+ {id:'cottage-rose',name:'Cottage Rose',level:8,areas:['garden','greenhouse'],kind:'plant',art:11,hours:6,description:'Deep red blooms for the little garden.'},
+ {id:'alpine-strawberry',name:'Alpine Strawberry',level:10,areas:['garden','greenhouse'],kind:'plant',art:12,hours:4,description:'Tiny red berries to enjoy looking at (decorative, not bag fruit).'},
+ {id:'marigold',name:'Golden Marigold',level:12,areas:['garden','greenhouse'],kind:'plant',art:13,hours:8,description:'A cheerful mound of golden blossoms.'}
+].map(d=>Object.freeze({...d,areas:Object.freeze(d.areas)})));
+const slotById=id=>DECOR_SLOTS.find(x=>x.id===id);
+const designById=id=>HOME_DESIGNS.find(x=>x.id===id);
+const areaOpen=(s,area)=>!!Object.hasOwn(AREA_LEVELS,area)&&((s.unlockedAreas||[]).includes(area)||profileLevel(s).level>=AREA_LEVELS[area]);
+const eligibleDecor=s=>HOME_DESIGNS.filter(d=>profileLevel(s).level>=d.level&&d.areas.some(a=>areaOpen(s,a))).map(d=>d.id);
+const emptyHome=()=>({unlocked:[],placed:{},pots:{}});
+// Retain unlocked designs even after a correction to historical XP. Reads never
+// initialize home progress; only explicit actions or normal progression do.
+function ensureHome(s){s.homeDecor??=emptyHome();const old=s.homeDecor.unlocked.length;for(const id of eligibleDecor(s))if(!s.homeDecor.unlocked.includes(id))s.homeDecor.unlocked.push(id);return s.homeDecor.unlocked.length>old}
+function decorAvailability(s,slotId,designId){
+ const slot=slotById(slotId),d=designById(designId);
+ if(!slot||!d||d.kind!==slot.kind||!d.areas.includes(slot.area))return {ok:false,reason:'This design does not fit that spot.'};
+ if(!areaOpen(s,slot.area))return {ok:false,reason:'Unlock the '+slot.area+' first.'};
+ if(!(s.homeDecor?.unlocked||[]).includes(d.id)&&!eligibleDecor(s).includes(d.id))return {ok:false,reason:'Unlocks at Level '+d.level};
+ return {ok:true};
+}
+function gardenView(s,slotId,now){
+ const slot=slotById(slotId);if(!slot||slot.kind!=='plant')return null;
+ const pot=s.homeDecor?.pots?.[slotId],d=pot&&designById(pot.design);
+ if(!d)return {design:null,art:7,stage:'empty',progress:0,bloomAt:null,canWater:false};
+ const duration=d.hours*3600000,base=pot.plantedAt+duration,bloomAt=pot.wateredAt===null?base:Math.max(pot.wateredAt,base-duration/4);
+ const progress=Math.max(0,Math.min(1,(now-pot.plantedAt)/Math.max(1,bloomAt-pot.plantedAt)));
+ return {design:d,art:progress>=1?d.art:progress>=.55?9:progress>=.15?8:7,stage:progress>=1?'bloom':progress>=.55?'leafy':progress>=.15?'sprout':'seed',progress,bloomAt,canWater:progress<1&&pot.wateredAt===null&&now>=pot.plantedAt,watered:pot.wateredAt!==null};
+}
+function homeDecorView(s,area,now){
+ return DECOR_SLOTS.filter(slot=>slot.area===area).map(slot=>({...slot,open:areaOpen(s,area),selected:slot.kind==='plant'?gardenView(s,slot.id,now):designById(s.homeDecor?.placed?.[slot.id])||null,designs:HOME_DESIGNS.filter(d=>d.kind===slot.kind&&d.areas.includes(area)).map(d=>({...d,...decorAvailability(s,slot.id,d.id)}))}));
+}
+function placeHomeDecor(s,slotId,designId,now){
+ const slot=slotById(slotId);if(!slot||slot.kind!=='furniture'||!areaOpen(s,slot.area)||s.trip)return {ok:false,reason:'That room is not available right now.'};
+ if(designId!==null){const a=decorAvailability(s,slotId,designId);if(!a.ok)return a;}
+ ensureHome(s);if(designId===null)delete s.homeDecor.placed[slotId];else{
+  // A single unlocked physical furnishing can occupy only one nook in the home.
+  for(const [other,id] of Object.entries(s.homeDecor.placed))if(id===designId)delete s.homeDecor.placed[other];
+  s.homeDecor.placed[slotId]=designId;
+ }return {ok:true};
+}
+function plantHomeBed(s,slotId,designId,now){
+ const slot=slotById(slotId);if(!slot||slot.kind!=='plant'||!areaOpen(s,slot.area)||s.trip)return {ok:false,reason:'That pot is not available right now.'};
+ if(designId!==null){const a=decorAvailability(s,slotId,designId);if(!a.ok)return a;}
+ ensureHome(s);if(designId===null)delete s.homeDecor.pots[slotId];else if(s.homeDecor.pots[slotId]?.design!==designId){s.homeDecor.pots[slotId]={design:designId,plantedAt:now,wateredAt:null};}
+ return {ok:true};
+}
+function waterHomeBed(s,slotId,now){
+ const slot=slotById(slotId),v=gardenView(s,slotId,now);
+ if(s.trip||!slot||!areaOpen(s,slot.area)||!v?.canWater)return {ok:false,reason:'This pot is happy as it is.'};
+ s.homeDecor.pots[slotId].wateredAt=now;return {ok:true};
+}
+function validateHomeDecor(s){
+ const h=s.homeDecor;if(h===undefined)return;
+ const plain=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ if(!plain(h)||Object.keys(h).some(k=>!['unlocked','placed','pots'].includes(k))||!Array.isArray(h.unlocked)||new Set(h.unlocked).size!==h.unlocked.length||h.unlocked.some(id=>!designById(id))||!plain(h.placed)||!plain(h.pots))throw Error('Invalid home decoration');
+ const seen=new Set();for(const [slotId,id] of Object.entries(h.placed)){const slot=slotById(slotId),d=designById(id);if(!slot||slot.kind!=='furniture'||!d||d.kind!=='furniture'||!d.areas.includes(slot.area)||!h.unlocked.includes(id)||seen.has(id))throw Error('Invalid furniture');seen.add(id);}
+ for(const [slotId,pot] of Object.entries(h.pots)){const slot=slotById(slotId),d=pot&&designById(pot.design);if(!slot||slot.kind!=='plant'||!plain(pot)||Object.keys(pot).some(k=>!['design','plantedAt','wateredAt'].includes(k))||!d||d.kind!=='plant'||!d.areas.includes(slot.area)||!h.unlocked.includes(d.id)||!Number.isSafeInteger(pot.plantedAt)||pot.plantedAt<0||!(pot.wateredAt===null||Number.isSafeInteger(pot.wateredAt)&&pot.wateredAt>=pot.plantedAt&&pot.wateredAt<=pot.plantedAt+d.hours*3600000))throw Error('Invalid garden pot');}
+}
 function xpAtLevel(level){let sum=0;for(let l=1;l<level;l++)sum+=levelCost(l);return sum}
 function levelInfo(total,floor=1){
  let level=1,remaining=Math.max(0,total),next=levelCost(1);
@@ -206,6 +285,7 @@ function syncProgression(s){
  if(!Array.isArray(s.unlockedAreas)){s.unlockedAreas=['attic'];changed=true}
  const level=profileLevel(s).level;
  for(const [id,required] of Object.entries(AREA_LEVELS))if(level>=required&&!s.unlockedAreas.includes(id)){s.unlockedAreas.push(id);changed=true}
+ if(s.homeDecor&&ensureHome(s))changed=true;
  return changed;
 }
 function initial(now=Date.now()){
@@ -300,9 +380,9 @@ function syncFavourites(s){let changed=false;if(!s.activeDays){s.activeDays=[...
 function validTrip(t){if(!Number.isFinite(t.start)||!Number.isFinite(t.end)||!SKILLS.includes(t.skill)||!ALL_FRUIT.includes(t.fruit))return false;if(t.ruleVersion===1)return FRUIT.includes(t.fruit)&&t.route==='Garden Gate'&&t.end===t.start+300000&&ROUTE_POOL.includes(t.standard)&&ROUTE_POOL.includes(t.final);const r=routeInfo(t.routeId);return t.ruleVersion===2&&r?.name===t.route&&r.fruitPool.includes(t.fruit)&&r.id!=='garden-gate'&&t.end===t.start+r.minutes*60000&&t.baseXP===r.xp&&t.practicePoints===r.practice&&routeSkills(r).includes(t.skill)&&r.pool.includes(t.standard)&&(r.pool.includes(t.final)||r.seasonalPool?.includes(t.final))&&(!r.season||t.seasonEdition===r.edition&&isSeasonOpen(r,t.start))&&['Common','Uncommon'].includes(ITEMS[t.standard]?.rarity)}
 function validateSave(s){if(!s||s.version!==SAVE_VERSION||!Number.isFinite(s.createdAt)||!Number.isSafeInteger(s.totalXP)||s.totalXP<0||!Number.isSafeInteger(s.nextId)||s.nextId<1||!Array.isArray(s.inventory)||!Array.isArray(s.journal)||!Array.isArray(s.completedTrips)||!s.badges||!s.skills||!s.interests||!s.settings)throw new Error('Unsupported or damaged Hoot save');if(s.progressionVersion!==undefined&&(s.progressionVersion!==2||!Number.isSafeInteger(s.earnedLevelFloor)||s.earnedLevelFloor<1||s.earnedLevelFloor>10000||!Array.isArray(s.unlockedAreas)||s.unlockedAreas.some(x=>!Object.hasOwn(AREA_LEVELS,x))||new Set(s.unlockedAreas).size!==s.unlockedAreas.length))throw Error('Invalid progression metadata');const ids=new Set();for(const i of s.inventory){if(!i||typeof i.instanceId!=='string'||ids.has(i.instanceId)||typeof i.itemId!=='string'||typeof i.receivedAt!=='string'||!i.days||!['play','bed','trip'].every(k=>Array.isArray(i.days[k])))throw new Error('Invalid item instance');ids.add(i.instanceId)}for(const k of SKILLS)if(!Number.isSafeInteger(s.skills[k])||s.skills[k]<1)throw new Error('Invalid skill');for(const k of ['energy','happiness','affection','fullness','curiosity','luck','bond'])if(!Number.isFinite(s[k])||s[k]<0)throw new Error('Invalid stat');if(s.perks!==undefined&&(!Array.isArray(s.perks)||new Set(s.perks).size!==s.perks.length||s.perks.some(id=>!PERKS.some(p=>p.id===id))))throw Error('Invalid learned perks');if(s.activeDays!==undefined&&(!Array.isArray(s.activeDays)||s.activeDays.length>30||s.activeDays.some(x=>typeof x!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x))))throw Error('Invalid active days');if(s.routeVisits!==undefined&&(!s.routeVisits||typeof s.routeVisits!=='object'||Array.isArray(s.routeVisits)||Object.entries(s.routeVisits).some(([k,v])=>!routeInfo(k)||!Number.isSafeInteger(v)||v<1)))throw Error('Invalid route visits');if(s.worn!==undefined&&(!s.worn||typeof s.worn!=='object'||Array.isArray(s.worn)||OUTFIT_SLOTS.filter(k=>k!=='hat').some(k=>s.worn[k]!==null&&s.worn[k]!==undefined&&ITEMS[itemById(s,s.worn[k])?.itemId]?.kind!==k)))throw Error('Invalid outfit');if(s.snackCount!==undefined&&(!Number.isSafeInteger(s.snackCount)||s.snackCount<0))throw Error('Invalid snack count');if(s.preferenceDays!==undefined){if(!s.preferenceDays||typeof s.preferenceDays!=='object'||Array.isArray(s.preferenceDays)||Object.entries(s.preferenceDays).some(([kind,values])=>!['fruit','route'].includes(kind)||!values||typeof values!=='object'||Array.isArray(values)||Object.entries(values).some(([id,days])=>!(kind==='fruit'?ITEMS[id]?.kind==='fruit':routeInfo(id))||!Array.isArray(days)||days.length>30||new Set(days).size!==days.length||days.some(d=>typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d)))))throw Error('Invalid preferences')}
  if(s.preferenceCounts!==undefined){if(!s.preferenceCounts||typeof s.preferenceCounts!=='object'||Array.isArray(s.preferenceCounts)||Object.entries(s.preferenceCounts).some(([kind,values])=>!['fruit','route'].includes(kind)||!values||typeof values!=='object'||Array.isArray(values)||Object.entries(values).some(([id,count])=>!(kind==='fruit'?ITEMS[id]?.kind==='fruit':routeInfo(id))||!Number.isSafeInteger(count)||count<0)))throw Error('Invalid preference counts')}
- if(s.pinnedItems!==undefined&&(!Array.isArray(s.pinnedItems)||new Set(s.pinnedItems).size!==s.pinnedItems.length||s.pinnedItems.some(id=>typeof id!=='string')))throw Error('Invalid pinned items');if(s.pinnedBadges!==undefined&&(!Array.isArray(s.pinnedBadges)||new Set(s.pinnedBadges).size!==s.pinnedBadges.length||s.pinnedBadges.some(id=>!BADGES.some(b=>b[0]===id))))throw Error('Invalid pinned badges');if(s.outfitPresets!==undefined&&(!Array.isArray(s.outfitPresets)||s.outfitPresets.length>5||s.outfitPresets.some(o=>!o||typeof o.id!=='string'||typeof o.name!=='string'||!o.name.trim()||o.name.length>36||!validOutfit(s,o.slots))||new Set(s.outfitPresets.map(o=>o.id)).size!==s.outfitPresets.length))throw Error('Invalid saved outfits');if(s.stitchingMaterials!==undefined&&(!Number.isSafeInteger(s.stitchingMaterials)||s.stitchingMaterials<0))throw Error('Invalid materials');if(s.journal.some(e=>!e||e.note!==undefined&&(typeof e.note!=='string'||e.note.length>500)||e.postcard!==undefined&&(!e.postcard||!routeInfo(e.postcard.route)||typeof e.postcard.full!=='boolean'||!Number.isFinite(Date.parse(e.postcard.departedAt))||!Number.isFinite(Date.parse(e.postcard.returnedAt)))))throw Error('Invalid scrapbook entry');if(s.trip&&!validTrip(s.trip))throw new Error('Invalid trip');validateDailyRewards(s);return s;}
+ if(s.pinnedItems!==undefined&&(!Array.isArray(s.pinnedItems)||new Set(s.pinnedItems).size!==s.pinnedItems.length||s.pinnedItems.some(id=>typeof id!=='string')))throw Error('Invalid pinned items');if(s.pinnedBadges!==undefined&&(!Array.isArray(s.pinnedBadges)||new Set(s.pinnedBadges).size!==s.pinnedBadges.length||s.pinnedBadges.some(id=>!BADGES.some(b=>b[0]===id))))throw Error('Invalid pinned badges');if(s.outfitPresets!==undefined&&(!Array.isArray(s.outfitPresets)||s.outfitPresets.length>5||s.outfitPresets.some(o=>!o||typeof o.id!=='string'||typeof o.name!=='string'||!o.name.trim()||o.name.length>36||!validOutfit(s,o.slots))||new Set(s.outfitPresets.map(o=>o.id)).size!==s.outfitPresets.length))throw Error('Invalid saved outfits');if(s.stitchingMaterials!==undefined&&(!Number.isSafeInteger(s.stitchingMaterials)||s.stitchingMaterials<0))throw Error('Invalid materials');if(s.journal.some(e=>!e||e.note!==undefined&&(typeof e.note!=='string'||e.note.length>500)||e.postcard!==undefined&&(!e.postcard||!routeInfo(e.postcard.route)||typeof e.postcard.full!=='boolean'||!Number.isFinite(Date.parse(e.postcard.departedAt))||!Number.isFinite(Date.parse(e.postcard.returnedAt)))))throw Error('Invalid scrapbook entry');if(s.trip&&!validTrip(s.trip))throw new Error('Invalid trip');validateDailyRewards(s);validateHomeDecor(s);return s;}
 
-return Object.freeze({SAVE_VERSION,TIMEZONE,OUTFIT_SLOTS,ITEMS,FRUIT,ALL_FRUIT,SKILLS,RARITIES,ROUTES,STARTER_DESIGNS,SEASONS,SEASONAL_ROUTES,isSeasonOpen,currentSeasonalRoutes,routeInfo,routeAvailability,routeSkills,PERKS,availablePerkPoints,perkAvailability,learnPerk,BADGES,DAILY_QUESTS,DAILY_LOGIN_XP,dailyView,openDaily,pendingRewards,acknowledgeRewards,claimDailyLogin,visitScene,progressSnapshot,recordGrowth,londonParts,asleep,AREA_LEVELS,levelCost,xpAtLevel,levelInfo,profileLevel,syncProgression,initial,badge,itemSource,itemLifetime,togglePin,pet,poke,snackReward,useItem,currentOutfit,saveOutfit,applyOutfit,deleteOutfit,exchangeQuote,exchangeItem,editJournalNote,rename,seasonalTierOdds,rareTierOdds,startTrip,tripPreview,settleTrip,reconcile,favourite,cuddleCandidates,cuddleCompanion,canCuddle,favouriteChoice,syncFavourites,validateSave});
+return Object.freeze({SAVE_VERSION,TIMEZONE,OUTFIT_SLOTS,ITEMS,FRUIT,ALL_FRUIT,SKILLS,RARITIES,ROUTES,STARTER_DESIGNS,SEASONS,SEASONAL_ROUTES,isSeasonOpen,currentSeasonalRoutes,routeInfo,routeAvailability,routeSkills,PERKS,availablePerkPoints,perkAvailability,learnPerk,BADGES,DAILY_QUESTS,DAILY_LOGIN_XP,dailyView,openDaily,pendingRewards,acknowledgeRewards,claimDailyLogin,visitScene,progressSnapshot,recordGrowth,londonParts,asleep,AREA_LEVELS,levelCost,DECOR_SLOTS,HOME_DESIGNS,decorAvailability,gardenView,homeDecorView,placeHomeDecor,plantHomeBed,waterHomeBed,xpAtLevel,levelInfo,profileLevel,syncProgression,initial,badge,itemSource,itemLifetime,togglePin,pet,poke,snackReward,useItem,currentOutfit,saveOutfit,applyOutfit,deleteOutfit,exchangeQuote,exchangeItem,editJournalNote,rename,seasonalTierOdds,rareTierOdds,startTrip,tripPreview,settleTrip,reconcile,favourite,cuddleCandidates,cuddleCompanion,canCuddle,favouriteChoice,syncFavourites,validateSave});
 })();
 const Actions=(()=>{
 // Canonical game action reducer. No storage, network, identity or cloud-only reward handling.
@@ -311,7 +391,7 @@ const Actions=(()=>{
 const ID=/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,79}$/;
 const keys=(value,names)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(k=>names.includes(k));
 function applyGameAction(s,act,now,{random=Math.random,extension}={}){
- if(!keys(act,['kind','id','item','action','name','skill','passenger','setting','value','tab','collection','journal','event_id','route','perk','pin_kind','pin_id','outfit','note','reward_ids','area'])||!ID.test(act.id||''))throw Error('Invalid action.');
+ if(!keys(act,['kind','id','item','action','name','skill','passenger','setting','value','tab','collection','journal','event_id','route','perk','pin_kind','pin_id','outfit','note','reward_ids','area','slot','design'])||!ID.test(act.id||''))throw Error('Invalid action.');
  const receipt=s.actionReceipts.find(x=>x.id===act.id);if(receipt){if(receipt.kind!==act.kind)throw Error('Action ID is already used.');return receipt.result;}
  let r;
  switch(act.kind){
@@ -328,7 +408,10 @@ function applyGameAction(s,act,now,{random=Math.random,extension}={}){
  case 'visit_scene':r=Sim.visitScene(s,act.area,now);break;
  case 'claim_login':r=Sim.claimDailyLogin(s,now);break;
  case 'ack_rewards':r=Sim.acknowledgeRewards(s,act.reward_ids);break;
- case 'tab':if(!['Hoot','Adventures','Quests','Collection','Journal'].includes(act.tab))throw Error('Invalid tab.');s.lastTab=act.tab;r=true;break;
+ case 'place_decor':if(typeof act.slot!=='string'||!(act.design===null||typeof act.design==='string'))throw Error('Invalid furniture choice.');r=Sim.placeHomeDecor(s,act.slot,act.design,now);break;
+ case 'plant_bed':if(typeof act.slot!=='string'||!(act.design===null||typeof act.design==='string'))throw Error('Invalid garden choice.');r=Sim.plantHomeBed(s,act.slot,act.design,now);break;
+ case 'water_bed':if(typeof act.slot!=='string')throw Error('Invalid garden choice.');r=Sim.waterHomeBed(s,act.slot,now);break;
+ case 'tab':if(!['Hoot','Adventures','Quests','Home','Collection','Journal'].includes(act.tab))throw Error('Invalid tab.');s.lastTab=act.tab;r=true;break;
  case 'collection':if(!['Owned','All designs','Badges'].includes(act.collection))throw Error('Invalid collection.');s.lastCollection=act.collection;r=true;break;
  case 'pin':if(!['item','badge'].includes(act.pin_kind)||typeof act.pin_id!=='string')throw Error('Invalid pin.');r=Sim.togglePin(s,act.pin_kind,act.pin_id);break;
  case 'save_outfit':if(typeof act.name!=='string'||!act.name.trim()||act.name.length>36)throw Error('Invalid outfit name.');r=Sim.saveOutfit(s,act.name);break;
