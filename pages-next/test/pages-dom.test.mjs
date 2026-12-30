@@ -49,7 +49,7 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
  const store=new Map();
  const fakeIdb={open(){const r={};queueMicrotask(()=>{r.result={createObjectStore(){},transaction(){const t={};t.objectStore=()=>({get(){const x={result:persistentDevice};queueMicrotask(()=>t.oncomplete());return x},put(v){persistentDevice=v;queueMicrotask(()=>t.oncomplete());return {}},delete(){persistentDevice=undefined;queueMicrotask(()=>t.oncomplete());return {}}});return t}};r.onsuccess()});return r}};
  function globals(dom,hashStr){
-  globalThis.document=dom.document;globalThis.location={hash:hashStr,pathname:'/Hoot/',search:''};globalThis.history={state:{},replaceState(){globalThis.location.hash=''}};
+  globalThis.document=dom.document;globalThis.location={hash:hashStr,pathname:'/Hoot/',search:'',href:ORIGIN+'/Hoot/'+hashStr};globalThis.history={state:{},replaceState(_s,_t,url){globalThis.location.hash='';if(url){const next=new URL(String(url),ORIGIN+'/Hoot/');globalThis.location.href=next.href;globalThis.location.search=next.search}}};
  }
  try{
   save('document',null);save('location',null);save('history',null);save('window',{addEventListener(){}});save('localStorage',{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)});save('indexedDB',fakeIdb);save('BroadcastChannel',undefined);save('matchMedia',()=>({matches:false}));save('Image',class{async decode(){}});
@@ -66,6 +66,13 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   await dom.el('room-next').onclick();assert.equal(dom.el('area-name').textContent,'The Garden');
   dom.el('bag-btn').onclick();assert.match(dom.el('panel').innerHTML,/blob:/);dom.el('close-sheet').onclick();
   dom.el('menu-btn').onclick();assert.match(dom.el('panel').innerHTML,/Level 3/);assert.match(dom.el('panel').innerHTML,/Daily quests/);assert.match(dom.el('panel').innerHTML,/Game sound effects/);assert.match(dom.el('panel').innerHTML,/Sound effects volume/);
+  assert.match(dom.el('panel').innerHTML,/Desk companion/);const beforeDesk=d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json;
+  await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'desk-toggle'}})}});
+  assert.equal(dom.el('full-view').hidden,false);assert.equal(globalThis.location.search,'?view=mini');assert.equal(globalThis.location.hash,'');
+  assert.equal(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json,beforeDesk);
+  dom.el('full-view').onclick();assert.equal(dom.el('full-view').hidden,true);assert.equal(globalThis.location.search,'');
+  dom.el('menu-btn').onclick();await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'desk-window'}})}});assert.equal(dom.el('full-view').hidden,false);dom.el('full-view').onclick();dom.el('menu-btn').onclick();
+
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'pet'}})}});
   assert.equal(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json).totalXP,349);
   // M4: learnt perk purchase and specific non-Garden route from the actual controller.
