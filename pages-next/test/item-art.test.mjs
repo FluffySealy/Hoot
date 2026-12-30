@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {ITEMS} from '../core/client/simulation.mjs';
-import {ITEM_ART,ITEM_ART_FILES,detailedArt,fittedCardiganArt,SPECTACLE_PATCH_IMAGE,polishIcon,homeArt} from '../frontend-reviewed/item-art.mjs';
+import {ITEM_ART,ITEM_ART_FILES,detailedArt,fittedCardiganArt,richWornSprite,SPECTACLE_PATCH_IMAGE,polishIcon,homeArt} from '../frontend-reviewed/item-art.mjs';
 
 test('all late M4 wearable and toy designs plus twelve fruit and six wizard hats have unique illustrated cells',()=>{
  const expected=Object.entries(ITEMS).filter(([id,i])=>i.shape||i.motion||i.kind==='fruit'||(i.kind==='hat'&&id.endsWith('-wizard-hat'))).map(([id])=>id).sort();
@@ -55,3 +55,10 @@ test('M5 illustrated interface covers every skill, interest, route, season and q
 });
 
 test('worn-only cardigan textures keep inventory art and replacement spectacle patches separate',()=>{for(const color of ['fern','blackberry','marigold','kingfisher','midnight','aurora']){const id=color+'-cardigan';assert.match(fittedCardiganArt(id),/fit-cardigan-0/);assert.match(fittedCardiganArt(id),/fit-cardigan-1/);assert.match(fittedCardiganArt(id),/m5-tailored-cardigans.webp/);assert.doesNotMatch(detailedArt(id),/tailored/)}assert.match(SPECTACLE_PATCH_IMAGE,/m5-fitted-spectacle-base.webp/);assert.ok(ITEM_ART_FILES['m5-fitted-spectacle-base.webp']);});
+
+test('approved Fern wardrobe has dedicated full-resolution sprite sheets distinct from Bag art',()=>{
+ for(const id of ['fern-beanie','fern-cardigan','fern-wellies']){
+  const sprite=richWornSprite(id);assert.ok(sprite);assert.equal(sprite.columns,8);assert.equal(sprite.band,0);assert.ok(ITEM_ART_FILES[sprite.file]);assert.doesNotMatch(detailedArt(id),/m5-rich-worn/);
+ }
+ assert.equal(richWornSprite('blackberry-cardigan'),null);assert.equal(richWornSprite('apple'),null);
+});

@@ -348,3 +348,6 @@
 
 /* Each knit band preserves the actual art while following the belly taper. */
 .cardigan-knit-band{position:absolute;display:block;background-image:var(--detail-image);background-size:var(--detail-size);background-position:var(--detail-pos);background-repeat:no-repeat;image-rendering:pixelated;pointer-events:none}
+
+/* Purpose-drawn worn pixels share Hoot's original frame coordinate space. */
+.owl-body .wear-layer.native-wear{background-image:var(--worn-image);background-size:var(--worn-size);background-position:var(--worn-pos);background-repeat:no-repeat;image-rendering:pixelated;aspect-ratio:auto;will-change:background-position}

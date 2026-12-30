@@ -126,3 +126,11 @@ test('crown seats and belly taper use independently measured contacts throughout
  const n=outfit();n.body.dataset.shape='cardigan';dressWardrobeFrame(n,0,0);const before=n.body.style['--knit-shift'];
  dressWardrobeFrame(n,1,3);assert.notEqual(n.body.style['--knit-shift'],before);
 });
+
+test('rich worn sheets select original frame at the same scale for hat, cardigan and boots',()=>{
+ const n=outfit();for(const k of ['head','body','feet']){n[k].dataset.nativeBand='0';n[k].dataset.nativeColumns='8';}
+ for(let r=0;r<9;r++)for(let c=0;c<[6,8,8,4,5,8,6,6,6][r];c++){
+  dressWardrobeFrame(n,r,c);
+  for(const k of ['head','body','feet']){assert.equal(n[k].style.width,'100%');assert.equal(n[k].style.transform,'none');assert.equal(n[k].style['--worn-pos'],(c/7*100)+'% '+(r/8*100)+'%')}
+ }
+});

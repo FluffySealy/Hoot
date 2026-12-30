@@ -148,3 +148,8 @@ M5 daily quests/login reward rituals, reward receipt popup, feather particles, h
 ## 2026-12-30 — M5 pixel-anatomy fitting, beta.13 (source)
 - Measured original brow rim and belly contours for all 57 cells, with separate foot measurements. Re-seated beanies and wizard hats on the forehead, sized wellies to individual toes, and fitted cardigan shoulders and rounded lower knit using pose-dependent texture bands.
 - Inventory illustrations, original bare owl, seven independent slots and all game/save state remain unchanged. Checked isolated items and mixed outfits in the actual browser renderer at 192×208 and 112px phone scale.
+
+## 2026-12-30 — M5 rich Fern outfit art-directed pilot, beta.14 (source)
+- A fully dressed Fern outfit concept was approved; the separate worn beanie, cardigan and wellies use that fitted garment artwork, not inventory icons. 171 pose-specific garment cells retain their rich material and stitching, fitted to the original owl and dedicated side-view artwork.
+- Temporary “Preview the Fern outfit” in Bag → wardrobe lets the owner try the three garments together, even if not yet collected. It does not alter XP, ownership, outfit, or save; closes automatically or when reopening a menu.
+- Other wardrobe pieces retain their current visuals until the art direction is applied and reviewed. The original bare owl, progression and all collectible art remain unchanged.
