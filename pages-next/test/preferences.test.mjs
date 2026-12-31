@@ -34,5 +34,5 @@ test('bedtime preferences and lifetime counter are distinct; automatic visual sl
 });
 test('previous saves without counters retain inventory and measured lower-bound counts; new exact explicit interactions increment',()=>{
  const s=initial(t);const i=s.inventory.find(x=>x.itemId==='toast-the-pigeon-original');i.days.play=['2026-12-29','2026-12-30'];assert.equal(itemLifetime(i).play,2);useItem(s,i.instanceId,'play',t);useItem(s,i.instanceId,'play',t+1000);assert.equal(itemLifetime(i).play,4);assert.equal(i.days.play.length,3);
- assert.equal(itemSource('fern-wizard-hat'),'Garden Gate');assert.match(itemSource('apple'),/Starter/);validateSave(s);
+ assert.match(itemSource('fern-wizard-hat'),/Archive/);assert.match(itemSource('apple'),/Starter/);validateSave(s);
 });

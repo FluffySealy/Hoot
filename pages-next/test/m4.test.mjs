@@ -7,7 +7,7 @@ test('all eight routes have distinct valid pools; every advertised high-tier cha
  assert.equal(ROUTES.length,8);assert.equal(Object.keys(ITEMS).length,141);
  for(const r of ROUTES){assert.ok(r.pool.length>=3);assert.equal(new Set(r.pool).size,r.pool.length);for(const k of ['Common','Uncommon','Rare'])assert.ok(r.pool.some(id=>ITEMS[id].rarity===k));
  assert.ok(Math.abs(rareTierOdds(r).reduce((sum,o)=>sum+o.percent,0)-r.rareOrBetterPercent)<1e-8);
- const s=ready(r);assert.ok(routeAvailability(s,r.id).ok);assert.ok(startTrip(s,t,routeSkills(r)[0],null,()=>.001,r.id));assert.ok(r.pool.includes(s.trip.final));assert.ok(['Rare','Epic','Legendary','Mythic'].includes(ITEMS[s.trip.final].rarity));validateSave(s);
+ const s=ready(r);assert.ok(routeAvailability(s,r.id).ok);assert.ok(startTrip(s,t,routeSkills(r)[0],null,(()=>{let n=0;return ()=>[0,0,.46,0][n++]??0})(),r.id));assert.ok(r.pool.includes(s.trip.final));assert.ok(['Rare','Epic','Legendary','Mythic'].includes(ITEMS[s.trip.final].rarity));validateSave(s);
  }
 });
 test('route gates enforced on server reducer, skill choice bound and no item changes on rejection',()=>{
@@ -17,7 +17,7 @@ test('route gates enforced on server reducer, skill choice bound and no item cha
  assert.equal(startTrip(s,t,'Run','not-owned',Math.random,'orchard-lane'),false);
  assert.ok(startTrip(s,t,'Run',null,()=>.2,'orchard-lane'));assert.equal(s.trip.end-t,900000);
 });
-test('legacy Garden v1 & every v2 trip preserve exact locked outcomes at 25%, 60%, 100%, recall and reload',()=>{
+test('v3 trip preserve exact locked outcomes at 25%, 60%, 100%, recall and reload',()=>{
  for(const r of ROUTES){for(const f of [0,.249,.25,.599,.6,.999,1,1.2]){const s=ready(r),oldXP=s.totalXP,skill=routeSkills(r)[0],oldSkill=s.skills[skill],toast=s.inventory.find(x=>x.itemId==='toast-the-pigeon-original');
  assert.ok(startTrip(s,t,skill,toast.instanceId,()=>.17,r.id));const saved=validateSave(JSON.parse(JSON.stringify(s))),now=t+Math.floor(r.minutes*60000*f),q=tripPreview(saved.trip,now);
  assert.equal(!!q.fruit,f>=.25);assert.equal(!!q.standard,f>=.6);assert.equal(!!q.final,f>=1);assert.equal(q.xp,f>=1?r.xp:Math.floor(.75*r.xp*(now-t)/(r.minutes*60000)));const p=settleTrip(saved,now);assert.equal(saved.totalXP,oldXP+p.xp);assert.equal(saved.skills[skill],oldSkill+(f>=1?r.practice:0));assert.equal(saved.companion,toast.instanceId);

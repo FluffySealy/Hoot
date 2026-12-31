@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import * as S from '../core/client/simulation.mjs';
 const t=Date.UTC(2027,0,12,12),day=86400000;
 const give=(s,id,extra={})=>{const i={instanceId:'fixture-'+s.nextId++,itemId:id,receivedAt:new Date(t).toISOString(),nickname:'',days:{play:[],bed:[],trip:[]},...extra};s.inventory.push(i);return i.instanceId};
-test('141 playable designs include all 12 fruit and all 12 toys; each is attainable from a real source or starter gift',()=>{
+test('141 known designs include 30 archived accessories; active designs have an actual source or starter gift',()=>{
  assert.equal(Object.keys(S.ITEMS).length,141);for(const kind of ['fruit','toy'])assert.equal(Object.values(S.ITEMS).filter(x=>x.kind===kind).length,12);
- const ids=new Set(S.ROUTES.flatMap(r=>[...r.pool,...r.fruitPool]));for(const [id,it] of Object.entries(S.ITEMS)){if(!it.season&&!['bell-ball','toast-the-pigeon-original'].includes(id))assert.ok(ids.has(id),id)}
+ const ids=new Set(S.ROUTES.flatMap(r=>[...r.pool,...r.fruitPool]));for(const [id,it] of Object.entries(S.ITEMS)){if(!S.retiredCollectible(id)&&!it.season&&!['bell-ball','toast-the-pigeon-original'].includes(id))assert.ok(ids.has(id),id)}
  for(const r of S.ROUTES){const s=S.initial(t);s.totalXP=S.xpAtLevel(r.level);Object.assign(s.skills,r.requires);assert.ok(S.startTrip(s,t,S.routeSkills(r)[0],null,()=>.99,r.id));S.validateSave(JSON.parse(JSON.stringify(s)));const q=S.settleTrip(s,s.trip.end);assert.equal(q.xp,r.xp);assert.equal(s.journal[0].postcard.route,r.id);assert.equal(s.journal[0].postcard.full,true);}
 });
 test('special fruit effects are explicit, kept separate from trip XP, and capped after repeated snacks',()=>{

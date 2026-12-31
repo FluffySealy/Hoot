@@ -28,7 +28,7 @@ test('all inventory surfaces use detailed art and do not rebuild the obsolete bl
  const app=readFileSync(new URL('../frontend-reviewed/app.mjs',import.meta.url),'utf8');
  assert.match(app,/function gearNode.*detailedArt\(i.itemId,true\)/);
  assert.match(app,/return detailedArt\(id\)\|\|escape\(emoji\)/);
- assert.match(app,/elBag.innerHTML=itemArt\('fern-satchel'\)/);
+ assert.match(app,/const satchel=unpackSatchel\(s\);if\(satchel\)/);assert.match(app,/elBag.innerHTML=itemArt\(satchel\)/);
  assert.match(app,/function playToy.*itemArt\(i.itemId/);
  assert.doesNotMatch(app,/function pixelArt/);
 });
