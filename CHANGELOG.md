@@ -173,3 +173,8 @@ M5 daily quests/login reward rituals, reward receipt popup, feather particles, h
 - All 70 existing wearable designs are kept as collectibles. Obtaining any one piece unlocks the matching theme, including the Fern monocle; no outfit preview or reward bypass. Wardrobe belongs to Collection, separate from the item-only Bag.
 - Bag categories, search, sort, and expandable stacks group interchangeable duplicate items while preserving individual named, protected, equipped, and favourite instances.
 - Verified Pages and standalone PWA beta.17 deployments; all fourteen live outfit assets and renderer checksums match. Signed Android developer beta.17 (versionCode 50017) delivered through private Library; same test signing identity. Physical-device playtest pending.
+
+## 2026-12-31 — M5 beta.18 · Earn the whole wardrobe
+- Complete every distinct collectible in its set to unlock a fully animated theme: nine pieces in permanent sets and two in seasonal sets. Duplicate copies never increase set progress. Collection → Wardrobe and the item's Bag detail show discovered/total counts, missing designs, and item sources. Classic is always open. Existing inventory, XP and legacy selections are preserved; incomplete selections display Classic until the full set is discovered.
+- Redundant Pet Hoot and Gentle poke menu buttons removed. Direct strokes, circular rubs, taps and keyboard petting remain; the affection quest returns you to the owl for the gesture.
+- Illustrated achievement badges replace emoji in the badge collection, detail and reward views. No change to earning criteria.

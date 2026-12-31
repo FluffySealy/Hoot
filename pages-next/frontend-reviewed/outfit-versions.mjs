@@ -1,6 +1,7 @@
 // Whole-character versions. All eligible keepsakes remain in the catalogue.
-// A theme unlock is derived from one real, owned item; it is never a preview,
-// artificial award, destructive inventory migration or new save field.
+// A theme unlock requires every distinct real, owned design in its set.
+// Clothing can only be exchanged if a spare remains, so current ownership
+// is the persistent discovery record. No artificial awards or save migration.
 import {ITEMS,OUTFIT_SLOTS,currentOutfit} from './simulation.mjs';
 import {ITEM_ART_FILES} from './item-art.mjs';
 
@@ -34,19 +35,32 @@ export const outfitTheme=id=>id==='classic'?classic:byId.get(id)||null;
 export const themeForItem=id=>byItem.get(id)||null;
 export const hasOutfitArt=theme=>theme?.id==='classic'||!!(theme?.file&&Object.hasOwn(ITEM_ART_FILES,theme.file));
 export function ownedThemeItems(save,theme){return !theme||theme.id==='classic'?[]:save.inventory.filter(i=>themeForItem(i.itemId)?.id===theme.id)}
-export function unlockedTheme(save,theme){return theme?.id==='classic'||ownedThemeItems(save,theme).length>0}
+export function themeProgress(save,theme){
+ const discovered=new Set(ownedThemeItems(save,theme).map(i=>i.itemId));
+ const pieces=(theme?.itemIds||[]).map(itemId=>({itemId,owned:discovered.has(itemId)}));
+ const total=pieces.length,owned=pieces.filter(p=>p.owned).length;
+ return {pieces,total,owned,missing:pieces.filter(p=>!p.owned).map(p=>p.itemId)};
+}
+export function unlockedTheme(save,theme){
+ const progress=themeProgress(save,theme);
+ return theme?.id==='classic'||(progress.total>0&&progress.owned===progress.total);
+}
 export function wornTheme(save){
  const outfit=currentOutfit(save);
  // Existing legacy outfits can contain several families. Use the first real
- // selection deterministically (hat first), without mutating their save.
+ // completed selection deterministically (hat first). An old partial set
+ // falls back to Classic without rewriting or discarding its keepsakes.
  for(const slot of OUTFIT_SLOTS){
   const i=save.inventory.find(i=>i.instanceId===outfit[slot]);
   const t=i&&themeForItem(i.itemId);
-  if(t&&hasOutfitArt(t))return t;
+  if(t&&hasOutfitArt(t)&&unlockedTheme(save,t))return t;
  }
  return classic;
 }
-export function wardrobeVersions(save){return [classic,...OUTFIT_THEMES].map(t=>({...t,owned:ownedThemeItems(save,t).length,unlocked:unlockedTheme(save,t),ready:hasOutfitArt(t),selected:wornTheme(save).id===t.id}))}
+export function wardrobeVersions(save){
+ const selected=wornTheme(save).id;
+ return [classic,...OUTFIT_THEMES].map(t=>({...t,...themeProgress(save,t),unlocked:unlockedTheme(save,t),ready:hasOutfitArt(t),selected:selected===t.id}));
+}
 // Prefer a specifically selected item, then an existing item in the same
 // theme, then the earliest real find. One selected item persists the version
 // in both cloud and local saves using the existing wear action.

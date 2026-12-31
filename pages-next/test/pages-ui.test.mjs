@@ -69,7 +69,11 @@ test('actual Pages UI: anonymous gate, one-time pairing, all protected art, clou
   await page.locator('#room-next').click();await page.waitForFunction(()=>document.getElementById('area-name').textContent==='The Garden');
   await page.locator('#bag-btn').click();assert.equal(await page.locator('#panel img.item-sprite[src^="blob:"]').count(),2);await page.locator('#close-sheet').click();
   await page.locator('#menu-btn').click();assert.match(await page.locator('#panel').textContent(),/Level 3/);
-  await page.locator('#panel [data-action=pet]').click();await page.waitForFunction(()=>document.getElementById('panel').textContent.includes('349 lifetime XP'));
+  assert.equal(await page.locator('#panel [data-action=pet], #panel [data-action=poke]').count(),0);
+  await page.locator('#close-sheet').click();
+  await page.locator('#owl').press('Enter');
+  await page.waitForFunction(()=>document.getElementById('speech').textContent.length>0);
+  await page.locator('#menu-btn').click();await page.waitForFunction(()=>document.getElementById('panel').textContent.includes('349 lifetime XP'));
   assert.equal(JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json).totalXP,349);
   await page.locator('[data-tab=Quests]').click();assert.equal(await page.locator('#panel [data-action=claim-login]').isDisabled(),true);assert.match(await page.locator('#panel').textContent(),/Recent rewards/);
   assert.match(await page.locator('#panel').textContent(),/Collected today/);
