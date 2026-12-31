@@ -2,7 +2,7 @@
 // A theme unlock requires every distinct real, owned design in its set.
 // Clothing can only be exchanged if a spare remains, so current ownership
 // is the persistent discovery record. No artificial awards or save migration.
-import {ITEMS,OUTFIT_SLOTS,currentOutfit} from './simulation.mjs';
+import {ITEMS,OUTFIT_SLOTS,currentOutfit,CORE_OUTFIT_PIECES} from './simulation.mjs';
 import {ITEM_ART_FILES} from './item-art.mjs';
 
 const permanent=[
@@ -26,7 +26,7 @@ const seasonal=[
 export const OUTFIT_THEMES=Object.freeze([...permanent,...seasonal].map(([id,name,rarity,description,color],index)=>Object.freeze({
  id,name:name+' Hoot',rarity,description,color,seasonal:index>=permanent.length,
  file:id==='fern'?'m5-fern-complete.webp':'m5-outfit-'+id+'.webp',
- itemIds:Object.freeze(Object.keys(ITEMS).filter(k=>k.startsWith(id+'-')&&OUTFIT_SLOTS.includes(ITEMS[k].kind)))
+ itemIds:Object.freeze(index<permanent.length?CORE_OUTFIT_PIECES.map(piece=>id+'-'+piece):Object.keys(ITEMS).filter(k=>k.startsWith(id+'-')&&OUTFIT_SLOTS.includes(ITEMS[k].kind)))
 })));
 const classic=Object.freeze({id:'classic',name:'Classic Hoot',description:'The original little owl.',rarity:null,file:null,itemIds:[],color:'#f1a044'});
 const byId=new Map(OUTFIT_THEMES.map(t=>[t.id,t]));
@@ -52,7 +52,7 @@ export function wornTheme(save){
  // falls back to Classic without rewriting or discarding its keepsakes.
  for(const slot of OUTFIT_SLOTS){
   const i=save.inventory.find(i=>i.instanceId===outfit[slot]);
-  const t=i&&themeForItem(i.itemId);
+  const t=i&&(themeForItem(i.itemId)||OUTFIT_THEMES.find(t=>!t.seasonal&&i.itemId.startsWith(t.id+'-')));
   if(t&&hasOutfitArt(t)&&unlockedTheme(save,t))return t;
  }
  return classic;
@@ -70,4 +70,10 @@ export function outfitTarget(save,theme,preferredId){
  const items=ownedThemeItems(save,theme),worn=new Set(Object.values(currentOutfit(save)));
  const i=items.find(i=>i.instanceId===preferredId)||items.find(i=>worn.has(i.instanceId))||items[0];
  return {[ITEMS[i.itemId].kind]:i.instanceId};
+}
+
+// Only an actually owned satchel of the selected, complete outfit is a prop.
+export function unpackSatchel(save){
+ const theme=wornTheme(save),id=theme.id+'-satchel';
+ return theme.id!=='classic'&&theme.itemIds.includes(id)&&save.inventory.some(i=>i.itemId===id)?id:null;
 }

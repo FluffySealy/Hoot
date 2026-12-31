@@ -12,10 +12,10 @@ test('season edition uses London month, winter 2026 is closed; all 24 designs ar
 });
 test('all six seasonal collectibles are attainable in both variants; full XP and recall remain base route values',()=>{
  for(const r of SEASONAL_ROUTES){
-  const t=clock(2027,r.startMonth,1),ranks=[[.01,0],[.01,.999],[.8,0],[.8,.999],[.97,0],[.999,0]],seen=new Set();
+  const t=clock(2027,r.startMonth,1),ranks=[[.01,0],[.01,.999],[.70,0],[.70,.999],[.90,0],[.999,0]],seen=new Set();
   for(const [tier,pick] of ranks){
    const s=initial(t);s.totalXP=xpAtLevel(r.level);
-   const sequence=[0,0,0,0,tier,pick];let n=0;assert.ok(startTrip(s,t,r.skillOnly,null,()=>sequence[n++]??.1,r.id));seen.add(s.trip.final);
+   const sequence=[0,0,0,tier,pick];let n=0;assert.ok(startTrip(s,t,r.skillOnly,null,()=>sequence[n++]??.1,r.id));seen.add(s.trip.final);
    assert.ok(r.seasonalPool.includes(s.trip.final));assert.equal(s.trip.seasonEdition,2027);
    const save=validateSave(JSON.parse(JSON.stringify(s)));assert.equal(tripPreview(save.trip,t+r.minutes*60000/2).xp,Math.floor(r.xp*.75/2));const q=settleTrip(save,t+r.minutes*60000);
    assert.equal(q.xp,r.xp);assert.equal(q.practicePoints,r.practice);assert.equal(save.seasonalVisits[r.seasonId+':2027'],1);assert.ok(save.inventory.some(i=>i.itemId===q.final));assert.equal(settleTrip(save,t+r.minutes*60000),null);

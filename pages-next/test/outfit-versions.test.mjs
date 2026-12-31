@@ -1,12 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ITEMS,OUTFIT_SLOTS} from '../core/client/simulation.mjs';
-import {OUTFIT_THEMES,outfitTheme,themeForItem,unlockedTheme,ownedThemeItems,themeProgress,outfitTarget,wornTheme,hasOutfitArt,wardrobeVersions} from '../frontend-reviewed/outfit-versions.mjs';
+import {ITEMS,OUTFIT_SLOTS,retiredCollectible} from '../core/client/simulation.mjs';
+import {OUTFIT_THEMES,outfitTheme,themeForItem,unlockedTheme,ownedThemeItems,themeProgress,outfitTarget,wornTheme,hasOutfitArt,wardrobeVersions,unpackSatchel} from '../frontend-reviewed/outfit-versions.mjs';
 const save=(items=[])=>({inventory:items.map((itemId,i)=>({itemId,instanceId:'i'+i})),equipped:null,worn:{}});
-test('every current wearable belongs to exactly one complete theme, non-wearables do not',()=>{
+test('every active wearable belongs to exactly one complete theme, non-wearables do not',()=>{
  assert.equal(OUTFIT_THEMES.length,14);
- const items=Object.keys(ITEMS).filter(id=>OUTFIT_SLOTS.includes(ITEMS[id].kind));
- assert.equal(items.length,70);
+ const items=Object.keys(ITEMS).filter(id=>OUTFIT_SLOTS.includes(ITEMS[id].kind)&&!retiredCollectible(id));
+ assert.equal(items.length,40);
  assert.equal(new Set(OUTFIT_THEMES.flatMap(t=>t.itemIds)).size,items.length);
  for(const id of Object.keys(ITEMS)){
   const theme=themeForItem(id);
@@ -51,21 +51,28 @@ test('every complete set unlocks at its exact distinct-design total, never a des
 });
 test('select a specific collected copy of a complete set without changing real items',()=>{
  const theme=outfitTheme('fern');
- const g=save(['fern-monocle','fern-monocle',...theme.itemIds.filter(x=>x!=='fern-monocle')]);g.worn.face='i0';
+ const g=save(['fern-cardigan','fern-cardigan',...theme.itemIds.filter(x=>x!=='fern-cardigan')]);g.worn.body='i0';
  const before=JSON.stringify(g);
  assert.equal(themeProgress(g,theme).owned,theme.itemIds.length);
  assert.equal(wornTheme(g).id,'fern');
- assert.deepEqual(outfitTarget(g,theme,'i1'),{face:'i1'});
- assert.deepEqual(outfitTarget(g,theme),{face:'i0'});
+ assert.deepEqual(outfitTarget(g,theme,'i1'),{body:'i1'});
+ assert.deepEqual(outfitTarget(g,theme),{body:'i0'});
  assert.equal(JSON.stringify(g),before);
 });
 test('legacy mixed outfits show a completed set only, without rewriting either set',()=>{
  const fern=outfitTheme('fern'),blackberry=outfitTheme('blackberry');
  const g=save(['fern-beanie',...blackberry.itemIds]);
- const selected=g.inventory.find(i=>ITEMS[i.itemId].kind==='face');
- g.equipped='i0';g.worn.face=selected.instanceId;
+ const selected=g.inventory.find(i=>ITEMS[i.itemId].kind==='body');
+ g.equipped='i0';g.worn.body=selected.instanceId;
  const before=JSON.stringify(g);
  assert.equal(wornTheme(g).id,'blackberry');assert.equal(JSON.stringify(g),before);
- g.worn.face=null;
+ g.worn.body=null;
  assert.equal(wornTheme(g).id,'classic');
+});
+
+test('unpacking never displays an unowned or unequipped satchel; uses the actual theme',()=>{
+ const g=save(['fern-satchel']);assert.equal(unpackSatchel(g),null);g.worn.back='i0';assert.equal(unpackSatchel(g),null);
+ const theme=outfitTheme('blackberry');for(const id of theme.itemIds)g.inventory.push({itemId:id,instanceId:'b-'+id});
+ g.worn={body:'b-blackberry-cardigan'};assert.equal(unpackSatchel(g),'blackberry-satchel');
+ g.worn={};assert.equal(unpackSatchel(g),null);
 });

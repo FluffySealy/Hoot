@@ -179,3 +179,9 @@ M5 daily quests/login reward rituals, reward receipt popup, feather particles, h
 - Redundant Pet Hoot and Gentle poke menu buttons removed. Direct strokes, circular rubs, taps and keyboard petting remain; the affection quest returns you to the owl for the gesture.
 - Illustrated achievement badges replace emoji in the badge collection, detail and reward views. No change to earning criteria.
 - 132 automated checks passed; synthetic local game showed the incomplete Fern set at 1/9 and Classic. Pages and public local PWA live hashes verified. Signed developer Android beta.18 (versionCode 50018) delivered privately using the same test signer. Physical-device playtest pending.
+
+## 2026-12-31 — M5 beta.19 · meaningful discoveries (source)
+- Four essential permanent-set pieces; seasonal two-piece sets unchanged. Unneeded accessories archived, old items and history retained. Wizard outfit variants planned separately.
+- New trips guarantee snacks at 25% and 60%, then at most one new durable collectible (or another snack) upon full completion. No new duplicate clothes, toys or plushies; exhausted tiers yield fruit instead of increasing rarer-item odds. Actual inventory-aware route odds and undiscovered treasure names shown.
+- Corrected hard-coded Fern satchel unpacking: only the matching owned satchel of a worn complete set appears. Existing character art unchanged.
+- Shared engine v3 adventure outcomes, validation/backward compatibility for active legacy trips, no reset or automatic conversion of old inventory.

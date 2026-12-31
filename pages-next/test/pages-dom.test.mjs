@@ -131,9 +131,9 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   state.trip=null;state.totalXP=xpAtLevel(6);syncProgression(state);
   // A legacy partial outfit uses Classic, preserves every item and cannot
   // unlock until every distinct piece has truly been discovered.
-  const fern={itemId:'fern-monocle',instanceId:'item-'+state.nextId++,receivedAt:new Date(now).toISOString(),nickname:'',days:{play:[],bed:[],trip:[]}};
+  const fern={itemId:'fern-cardigan',instanceId:'item-'+state.nextId++,receivedAt:new Date(now).toISOString(),nickname:'',days:{play:[],bed:[],trip:[]}};
   state.inventory=state.inventory.filter(i=>!i.itemId.startsWith('fern-'));
-  state.inventory.push(fern,{...fern,instanceId:'item-'+state.nextId++});state.equipped=null;state.worn={face:fern.instanceId};
+  state.inventory.push(fern,{...fern,instanceId:'item-'+state.nextId++});state.equipped=null;state.worn={body:fern.instanceId};
   validateSave(state);
   d.prepare('UPDATE home_saves SET revision=revision+1,state_json=? WHERE owner_id=?').run(JSON.stringify(state),'hoot-owner');
   await dom.document.dispatchEvent({type:'visibilitychange'});
@@ -144,27 +144,27 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   dom.el('bag-btn').onclick();assert.doesNotMatch(dom.el('panel').innerHTML,/Hoot’s wardrobe|Preview the Fern outfit/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{item:fern.instanceId}})}});
   assert.match(dom.el('panel').innerHTML,/Part of Fern Hoot/);
-  assert.match(dom.el('panel').innerHTML,/1 \/ 9 pieces discovered/);assert.match(dom.el('panel').innerHTML,/8 missing/);
-  assert.match(dom.el('panel').innerHTML,/Fern Monocle/i);assert.match(dom.el('panel').innerHTML,/Discovered/);assert.match(dom.el('panel').innerHTML,/Missing/);
+  assert.match(dom.el('panel').innerHTML,/1 \/ 4 pieces discovered/);assert.match(dom.el('panel').innerHTML,/3 missing/);
+  assert.match(dom.el('panel').innerHTML,/Fern Cardigan/i);assert.match(dom.el('panel').innerHTML,/Discovered/);assert.match(dom.el('panel').innerHTML,/Missing/);
   assert.doesNotMatch(dom.el('panel').innerHTML,/Try on|Preview complete outfit|Wear Fern Hoot/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'wear'}})}});
   assert.match(dom.el('owl-img').attributes['aria-label'],/original sprite/);
   state=JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
-  assert.equal(state.worn.face,fern.instanceId);assert.deepEqual(state.inventory,before.inventory);assert.equal(state.totalXP,before.totalXP);
+  assert.equal(state.worn.body,fern.instanceId);assert.deepEqual(state.inventory,before.inventory);assert.equal(state.totalXP,before.totalXP);
   dom.el('menu-btn').onclick();await dom.el('tabs').dispatch('click',{target:{closest:()=>({dataset:{tab:'Collection'}})}});
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'collect',value:'Wardrobe'}})}});
   assert.match(dom.el('panel').innerHTML,/Fern Hoot/);assert.match(dom.el('panel').innerHTML,/0 \/ 14 outfits unlocked/);
-  assert.match(dom.el('panel').innerHTML,/1 \/ 9 pieces discovered/);assert.match(dom.el('panel').innerHTML,/8 missing/);
+  assert.match(dom.el('panel').innerHTML,/1 \/ 4 pieces discovered/);assert.match(dom.el('panel').innerHTML,/3 missing/);
   assert.doesNotMatch(dom.el('panel').innerHTML,/--outfit-atlas:url\(assets\/m5-fern-complete.webp\)/);
   // Simulate the real missing design finds in our isolated save, not rewards
   // or a migration of any live account. The complete look is now selectable.
-  for(const id of Object.keys(ITEMS).filter(id=>id.startsWith('fern-')&&id!=='fern-monocle'))state.inventory.push({...fern,itemId:id,instanceId:'item-'+state.nextId++});
+  for(const id of Object.keys(ITEMS).filter(id=>id.startsWith('fern-')&&id!=='fern-cardigan'))state.inventory.push({...fern,itemId:id,instanceId:'item-'+state.nextId++});
   state.worn={};validateSave(state);
   d.prepare('UPDATE home_saves SET revision=revision+1,state_json=? WHERE owner_id=?').run(JSON.stringify(state),'hoot-owner');
   await dom.document.dispatchEvent({type:'visibilitychange'});
   dom.el('bag-btn').onclick();await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{item:fern.instanceId}})}});
-  await eventual(()=>/9 \/ 9 pieces discovered/.test(dom.el('panel').innerHTML));
-  assert.match(dom.el('panel').innerHTML,/9 \/ 9 pieces discovered/);assert.match(dom.el('panel').innerHTML,/Wear Fern Hoot/);
+  await eventual(()=>/4 \/ 4 pieces discovered/.test(dom.el('panel').innerHTML));
+  assert.match(dom.el('panel').innerHTML,/4 \/ 4 pieces discovered/);assert.match(dom.el('panel').innerHTML,/Wear Fern Hoot/);
   const completedInventory=state.inventory.map(i=>i.instanceId).sort();
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'wear'}})}});
   assert.match(dom.el('owl-img').attributes['aria-label'],/Fern outfit/);
@@ -172,11 +172,11 @@ test('real Pages controller fails closed, pairs once, fetches protected art, pre
   for(const slot of ['head','body','feet','face','back','neck','pin'])assert.equal(dom.el('wear-'+slot).hidden,true);
   assert.equal(dom.el('owl-img').style.clipPath,'');assert.equal(dom.el('wear-face-base').hidden,true);
   state=JSON.parse(d.prepare('SELECT state_json FROM home_saves WHERE owner_id=?').get('hoot-owner').state_json);
-  assert.equal(state.worn.face,fern.instanceId);assert.equal(state.totalXP,before.totalXP);
+  assert.equal(state.worn.body,fern.instanceId);assert.equal(state.totalXP,before.totalXP);
   assert.deepEqual(state.inventory.map(i=>i.instanceId).sort(),completedInventory);
   dom.el('menu-btn').onclick();await dom.el('tabs').dispatch('click',{target:{closest:()=>({dataset:{tab:'Collection'}})}});
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'collect',value:'Wardrobe'}})}});
-  assert.match(dom.el('panel').innerHTML,/Hoot’s wardrobe/);assert.match(dom.el('panel').innerHTML,/Fern Hoot/);assert.match(dom.el('panel').innerHTML,/1 \/ 14 outfits unlocked/);assert.match(dom.el('panel').innerHTML,/9 \/ 9 pieces discovered/);
+  assert.match(dom.el('panel').innerHTML,/Hoot’s wardrobe/);assert.match(dom.el('panel').innerHTML,/Fern Hoot/);assert.match(dom.el('panel').innerHTML,/1 \/ 14 outfits unlocked/);assert.match(dom.el('panel').innerHTML,/4 \/ 4 pieces discovered/);
   assert.doesNotMatch(dom.el('panel').innerHTML,/Preview the Fern outfit/);
   await dom.el('panel').dispatch('click',{target:{closest:()=>({dataset:{action:'wear-theme',theme:'classic'}})}});
   assert.match(dom.el('owl-img').attributes['aria-label'],/original sprite/);
