@@ -185,3 +185,5 @@ M5 daily quests/login reward rituals, reward receipt popup, feather particles, h
 - New trips guarantee snacks at 25% and 60%, then at most one new durable collectible (or another snack) upon full completion. No new duplicate clothes, toys or plushies; exhausted tiers yield fruit instead of increasing rarer-item odds. Actual inventory-aware route odds and undiscovered treasure names shown.
 - Corrected hard-coded Fern satchel unpacking: only the matching owned satchel of a worn complete set appears. Existing character art unchanged.
 - Shared engine v3 adventure outcomes, validation/backward compatibility for active legacy trips, no reset or automatic conversion of old inventory.
+
+- Released: GitHub Pages and standalone PWA verified live at beta.19; 137 automated checks passed (one optional browser test skipped). Signed developer Android beta.19 (versionCode 50019) delivered with the existing developer-test signer. Physical device playtest pending.
